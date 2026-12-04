@@ -7,6 +7,10 @@ public class DB(DbContextOptions options) : DbContext(options)
 {
     // DbSet
     public DbSet<SampleEntity> SampleEntities { get; set; }
+
+    public DbSet<AppUser> AppUsers { get; set; }
+
+    public DbSet<OtpVerification> OtpVerifications { get; set; }
     public DbSet<Address> Addresses { get; set; }
     public DbSet<Driver> Drivers { get; set; }
     public DbSet<Delivery> Deliveries { get; set; }

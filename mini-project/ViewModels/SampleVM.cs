@@ -16,5 +16,5 @@ public class SampleVM
     public int code { get; set; }
     [Required]
     [MaxLength(100)]
-    public string value { get; set; }
+    public string value { get; set; } = string.Empty;
 }

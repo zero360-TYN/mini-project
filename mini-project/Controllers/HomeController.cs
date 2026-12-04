@@ -11,6 +11,6 @@ public class HomeController : Controller
             code = 1,
             value = "Hello World"
         };
-        return View();
+        return View(vm);
     }
 }
