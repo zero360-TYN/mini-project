@@ -6,11 +6,11 @@ public class HomeController : Controller
 {
     public IActionResult Index()
     {
-        var vm = new Home.SampleVM
+        var vm = new SampleVM
         {
             code = 1,
             value = "Hello World"
         };
-        return View();
+        return View(vm);
     }
 }
