@@ -146,29 +146,29 @@ mini-project/                  # the only web project
 
 ```text
 Models/
-├─ DB.cs                       # DbContext: DbSet, OnModelCreating, relationships/indexes
+├─ DB.cs                       # DbContext: DbSet list only (mapping lives on the entities)
 ├─ SampleEntity.cs             # early sample; delete once real entities exist
-├─ User.cs                     # planned: USER
+├─ AppUser.cs                  # implemented: AppUsers (ERD USER; class is AppUser, not User)
 ├─ Address.cs                  # implemented: ADDRESS
-├─ OtpVerification.cs          # planned: OTP_VERIFICATION
-├─ Category.cs                 # planned: CATEGORY
-├─ Product.cs                  # planned: PRODUCT
-├─ Cart.cs                     # planned: CART
-├─ CartItem.cs                 # planned: CART_ITEM
-├─ Order.cs                    # planned: ORDERS
-├─ OrderItem.cs                # planned: ORDER_ITEM
-├─ Payment.cs                  # planned: PAYMENT
+├─ OtpVerification.cs          # implemented: OTP_VERIFICATION
+├─ Category.cs                 # implemented: CATEGORY
+├─ Product.cs                  # implemented: PRODUCT
+├─ Cart.cs                     # implemented: CART
+├─ CartItem.cs                 # implemented: CART_ITEM
+├─ Order.cs                    # implemented: ORDERS
+├─ OrderItem.cs                # implemented: ORDER_ITEM
+├─ Payment.cs                  # implemented: PAYMENT
 ├─ Driver.cs                   # implemented: DRIVER
 ├─ Delivery.cs                 # implemented: DELIVERY
 ├─ TrackingLocation.cs         # implemented: TRACKING_LOCATION
-└─ Review.cs                   # planned: REVIEW
+└─ Review.cs                   # implemented: REVIEW
 ```
 
 ERD mapping:
 
 | Entity | ERD table | Key fields |
 | --- | --- | --- |
-| `User` | `USER` | name, email, password, phone, is_admin, created_at |
+| `AppUser` | `USER` (table `AppUsers`) | name, email, password hash, role, created_at |
 | `Address` | `ADDRESS` | user_id, recipient_name, phone, address_line, city, postcode, state, latitude, longitude, is_default |
 | `OtpVerification` | `OTP_VERIFICATION` | user_id, otp_code, expiry_time, is_verified |
 | `Category` | `CATEGORY` | category_name, description |
@@ -188,7 +188,9 @@ Entity rules:
 1. Namespace is always `mini_project.Models`. Use singular PascalCase class names; table and column names follow the ERD.
 2. One entity per file, exactly one `public class`. Never put multiple entities in `DB.cs`.
 3. Every entity needs a matching `DbSet` in `DB.cs` and a new migration.
-4. Configure relationships, foreign keys, delete behavior, indexes, and table/column mappings in `DB.OnModelCreating`. Do not rely on EF's default pluralized table names.
+4. Keep the entity self-describing. Table/column names, keys, lengths, precision, indexes, and delete behavior are data annotations on the entity (`[Table]`, `[Column]`, `[MaxLength]`, `[Precision]`, `[Index]`, `[DeleteBehavior]`), and relationships are expressed with navigation properties. `DB.cs` holds the `DbSet`s only; do not pile relationship configuration into `OnModelCreating`.
+   - `[Precision]` and `[DeleteBehavior]` are in `Microsoft.EntityFrameworkCore`; `[Index]` needs an alias (`using IndexAttribute = System.ComponentModel.DataAnnotations.Schema.IndexAttribute;`) because it collides with `System.Index`.
+   - `[DeleteBehavior]` goes on the *dependent* navigation only. Required FKs cascade by default, so restate `DeleteBehavior.Restrict` wherever deleting the principal must not take history rows (orders, deliveries).
 5. Use `decimal` for money. Store timestamps in UTC and convert to `Asia/Kuala_Lumpur` for display.
 6. Entities contain data and navigation properties only. Do not inject services, query the database, or implement business workflows in an entity.
 7. Renaming an entity property can rename a column. Update the mapping and migration together, and do not create unrelated schema churn just to normalize names.
@@ -343,7 +345,7 @@ VM rules:
 Follow this order so you do not build only UI or only database tables:
 
 1. **Confirm scope.** Read the ERD and the relevant module doc. Identify entities, statuses, pages, and routes.
-2. **Data layer.** Add/modify entities → update `DbSet` and relationship config in `DB.cs` → create and apply a migration.
+2. **Data layer.** Add the entity with its annotations and navigation properties → add the `DbSet` in `DB.cs` → create and apply a migration.
 3. **ViewModels.** Create a separate VM file for each page/form and add DataAnnotations.
 4. **Controller.** Add actions, query/save data, validate `ModelState`, and follow PRG.
 5. **View.** Set the title, bind `@model`, and render only VM fields. Provide readable empty, error, and loading states.
@@ -375,9 +377,11 @@ These are facts about the current codebase, not completed capabilities:
 - `TestingController` sets `ViewBag.apikey` while the view reads `ViewBag.ApiKey`. Dynamic `ViewBag` lookup is case-insensitive, so it works, but new code should standardize on `ViewBag.ApiKey`.
 - `wwwroot/js/app.js` is currently empty.
 - There is no login/authorization, payment gateway, order state machine, or test project.
-- The delivery entities (`Address`, `Driver`, `Delivery`, `TrackingLocation`) exist in code with `DbSet`s and mapping, but no migration has been generated for them yet.
-- `Address.UserId` and `Delivery.OrderId` are stored as plain columns with no FK constraint, because `USER` and `ORDERS` have no entities yet. The navigation property and `HasOne/WithMany` config are kept as comments in `Address.cs`, `Delivery.cs`, and `DB.OnModelCreating`.
-- Outside `SampleEntity` and the delivery entities, none of the ERD business tables exist yet; migrations are still the two early samples (`TEST-DB`, `test-update-db`).
+- All ERD entities exist in code (`AppUser`, `Address`, `OtpVerification`, `Category`, `Product`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`, `Driver`, `Delivery`, `TrackingLocation`, `Review`), but no migration covers the business tables yet; the auth tables are the only migrated business tables.
+- `AppUser` is mapped by convention to the `AppUsers` table (the ERD calls it `USER`). `Address.UserId`, `Cart.UserId`, `Order.UserId`, and `Review.UserId` are real FKs to `AppUsers`.
+- Delete behavior: `ADDRESS`→`AppUsers`, `CART`→`AppUsers`, `PRODUCT`→`CATEGORY`, `CART_ITEM`→`CART`/`PRODUCT`, `ORDER_ITEM`→`ORDERS`, `REVIEW`→`ORDERS`/`PRODUCT`/`AppUsers`, and `ORDERS`→`DELIVERY`→`TRACKING_LOCATION` cascade. `ORDERS`→`AppUsers`/`ADDRESS`, `DELIVERY`→`DRIVER`, `ORDER_ITEM`→`PRODUCT`, and `PAYMENT`→`ORDERS` are `Restrict`, so order, sales, and payment history survive.
+- `ORDERS`↔`DELIVERY` is one-to-one; `ORDERS`→`PAYMENT`, `ORDER_ITEM`, and `REVIEW` are one-to-many.
+- Controllers, services, and views for menu/cart/order/payment/review do not exist yet; only the data layer is in place.
 
 ---
 
