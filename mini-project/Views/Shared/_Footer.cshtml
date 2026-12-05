@@ -1,0 +1,79 @@
+@{
+    // Placeholder copy from the design. Swap href values when the pages are built.
+    var menuLinks = new[] { "Main dishes", "Street snack", "Sweet treat", "Beverage", "Combo sets" };
+    var deliveryLinks = new[] { "Delivery areas", "Fees & timing", "Track my order", "Refund policy", "Contact us" };
+    var kitchenHours = new[]
+    {
+        "Mon\u2013Thu \u00b7 11:00\u201322:00",
+        "Fri\u2013Sat \u00b7 11:00\u201323:30",
+        "Sunday \u00b7 12:00\u201321:00",
+        "Last order 30 min before close"
+    };
+}
+
+<footer class="app-footer">
+    <div class="container-wide">
+        <div class="app-footer__grid">
+            <div class="app-footer__brand">
+                <a class="app-footer__brand-row" href="#" aria-label="Honkai Star food home">
+                    <span class="app-footer__logo-tile">
+                        <img class="app-footer__logo" src="~/images/logo.png" alt="" />
+                    </span>
+                    <span class="app-footer__brand-name">Honkai Star food</span>
+                </a>
+
+                <p class="app-footer__desc">
+                    Hot meals, cold drinks, and honest delivery times. Kitchen in Jalan Ampang,
+                    riding across Kuala Lumpur since 2019.
+                </p>
+
+                <div class="app-footer__socials">
+                    <a class="app-footer__social" href="#" aria-label="Honkai Star food on Instagram">Instagram</a>
+                    <a class="app-footer__social" href="#" aria-label="Honkai Star food on WhatsApp">WhatsApp</a>
+                    <a class="app-footer__social" href="#" aria-label="Honkai Star food on X">X</a>
+                </div>
+            </div>
+
+            <nav class="app-footer__col" aria-labelledby="footer-menu-heading">
+                <h2 class="app-footer__heading" id="footer-menu-heading">Menu</h2>
+                <ul class="app-footer__list">
+                    @foreach (var link in menuLinks)
+                    {
+                        <li><a class="app-footer__link" href="#">@link</a></li>
+                    }
+                </ul>
+            </nav>
+
+            <nav class="app-footer__col" aria-labelledby="footer-delivery-heading">
+                <h2 class="app-footer__heading" id="footer-delivery-heading">Delivery</h2>
+                <ul class="app-footer__list">
+                    @foreach (var link in deliveryLinks)
+                    {
+                        <li><a class="app-footer__link" href="#">@link</a></li>
+                    }
+                </ul>
+            </nav>
+
+            <div class="app-footer__col">
+                <h2 class="app-footer__heading">Kitchen hours</h2>
+                <ul class="app-footer__list">
+                    @foreach (var hours in kitchenHours)
+                    {
+                        <li class="app-footer__text">@hours</li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="app-footer__bottom">
+            <p class="app-footer__copyright">
+                &copy; @DateTime.Today.Year Honkai Star food Sdn Bhd &middot; All rights reserved
+            </p>
+            <div class="app-footer__legal">
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Halal cert. JAKIM</a>
+            </div>
+        </div>
+    </div>
+</footer>

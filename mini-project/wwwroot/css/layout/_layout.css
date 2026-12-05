@@ -1,82 +1,54 @@
-﻿@layer layout {
+@layer layout {
+    /* ===== page containers ===== */
     .container {
         max-width: 1100px;
         margin: 0 auto;
-        padding: 0 var(--space-2);
-    }
-
-    .app-nav {
-        background: var(--purple-900);
-        color: var(--text-inverse);
-    }
-
-    .app-nav__inner {
-        display: flex;
         padding: 0 var(--space-4);
-        align-items: center;
-        gap: var(--space-4);
-        height: 56px;
-        justify-content: space-between;
     }
 
-    .app-nav__group {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3);
+    .container-wide {
+        width: 100%;
+        max-width: var(--container-wide);
+        margin-inline: auto;
     }
 
-    .app-nav__brand {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
+    @media (max-width: 1648px) {
+        .container-wide {
+            padding-inline: 24px;
+        }
+    }
+
+    /* ===== page shell ===== */
+    .page-main {
+        flex: 1 0 auto;
+        width: 100%;
+        padding: var(--space-5) 0 64px;
+    }
+
+    /* ===== accessibility ===== */
+    .skip-link {
+        position: fixed;
+        top: -100px;
+        left: 16px;
+        z-index: 100;
+        padding: 10px 18px;
+        border-radius: var(--radius-md);
+        background: var(--yellow-400);
+        color: var(--purple-900);
         font-size: 16px;
         font-weight: 700;
-        color: var(--text-Strong);
+        transition: top 0.2s ease;
     }
 
-    .app-nav__logo {
-        height: 32px;
-        width: auto;
-        object-fit: contain;
+    .skip-link:focus {
+        top: 16px;
+        color: var(--purple-900);
     }
 
-    .app-nav__link {
-        color: var(--text-inverse);
-        padding: var(--space-3) var(--space-2);
-        border-bottom: 2px solid transparent;
-        transition: color 0.5s;
-        transition: border-bottom-color 0.5s;
-    }
-
-        .app-nav__link:hover,
-        .app-nav__link--active {
-            color: var(--yellow-400);
-            border-bottom-color: var(--yellow-400)
-        }
-    .app-footer {
-        background: var(--purple-900);
-        color: rgba(255, 255, 255, 0.75);
-        padding: var(--space-4) var(--space-3);
-        margin-top: var(--space-5);
-    }
-
-    .app-footer__inner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-3);
-    }
-
-    .app-footer__link {
-        color: rgba(255, 255, 255, 0.75);
-    }
-
-        .app-footer__link:hover {
-            color: var(--yellow-400);
-        }
-
-    .page-main {
-        flex: 1;
-        padding: var(--space-5) 0;
+    :where(.app-nav, .app-footer) a:focus-visible,
+    :where(.app-nav, .app-footer) button:focus-visible {
+        outline: 2px solid var(--yellow-400);
+        outline-offset: 3px;
+        border-radius: var(--radius-sm);
     }
 }

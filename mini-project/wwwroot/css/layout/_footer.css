@@ -1,0 +1,189 @@
+@layer layout {
+    /* =========================================================
+       Shared footer
+       Reference: docs/ui/footer.png
+       ========================================================= */
+    .app-footer {
+        flex-shrink: 0;
+        padding: 74px 0 35px;
+        background: var(--purple-900);
+        color: var(--lavender-300);
+        font-size: 20px;
+        line-height: 1.5;
+    }
+
+    .app-footer__grid {
+        display: grid;
+        grid-template-columns: 1.59fr 0.96fr 1.05fr 1.42fr;
+        align-items: start;
+    }
+
+    /* ----- brand column ----- */
+    .app-footer__brand-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .app-footer__brand-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: fit-content;
+        color: inherit;
+    }
+
+    .app-footer__brand-row:hover {
+        color: inherit;
+    }
+
+    .app-footer__logo-tile {
+        display: block;
+        flex-shrink: 0;
+        width: 54px;
+        height: 54px;
+        padding: 4px;
+        border-radius: var(--radius-lg);
+        background: var(--white-0);
+    }
+
+    .app-footer__logo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .app-footer__brand-name {
+        color: var(--white-0);
+        font-size: 27px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+
+    .app-footer__desc {
+        max-width: 455px;
+        margin: 18px 0 0;
+        color: var(--lavender-400);
+        font-size: 19px;
+        line-height: 30px;
+    }
+
+    .app-footer__socials {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 13px;
+        margin-top: 17px;
+    }
+
+    .app-footer__social {
+        display: inline-flex;
+        align-items: center;
+        height: 33px;
+        padding: 0 16px;
+        border-radius: 6px;
+        background: var(--purple-800);
+        color: var(--lavender-300);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1;
+        transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .app-footer__social:hover {
+        background: var(--purple-700);
+        color: var(--white-0);
+    }
+
+    /* ----- link columns ----- */
+    .app-footer__heading {
+        margin: 0 0 10px;
+        color: var(--yellow-400);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 24px;
+    }
+
+    .app-footer__list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .app-footer__link {
+        display: inline-block;
+        color: var(--lavender-300);
+        font-size: 20px;
+        line-height: 30px;
+        transition: color 0.2s ease;
+    }
+
+    .app-footer__link:hover {
+        color: var(--yellow-300);
+    }
+
+    .app-footer__text {
+        color: var(--lavender-300);
+        font-size: 20px;
+        line-height: 30px;
+    }
+
+    /* ----- bottom bar ----- */
+    .app-footer__bottom {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px 40px;
+        margin-top: 47px;
+        color: var(--lavender-500);
+        font-size: 16px;
+        line-height: 24px;
+    }
+
+    .app-footer__copyright {
+        margin: 0;
+    }
+
+    .app-footer__legal {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 30px;
+    }
+
+    .app-footer__legal a {
+        color: var(--lavender-500);
+        transition: color 0.2s ease;
+    }
+
+    .app-footer__legal a:hover {
+        color: var(--yellow-300);
+    }
+
+    /* =========================================================
+       Responsive
+       ========================================================= */
+    @media (max-width: 1100px) {
+        .app-footer {
+            padding: 56px 0 36px;
+        }
+
+        .app-footer__grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 48px 40px;
+        }
+
+        .app-footer__brand {
+            grid-column: 1 / -1;
+        }
+
+        .app-footer__desc {
+            max-width: 620px;
+        }
+    }
+}

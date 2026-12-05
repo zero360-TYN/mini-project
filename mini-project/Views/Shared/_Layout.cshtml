@@ -1,14 +1,22 @@
-﻿<!DOCTYPE html>
+@{
+    var pageTitle = Convert.ToString(ViewBag.Title);
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) || string.Equals(pageTitle, "title", StringComparison.OrdinalIgnoreCase)
+        ? "Honkai Star food"
+        : $"{pageTitle} \u00b7 Honkai Star food";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title</title>
+    <title>@fullTitle</title>
     <link rel="shortcut icon" href="~/images/logo.png" />
     <!--CSS-->
     <link rel="stylesheet" href="~/css/settings/_variables.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/base/_reset.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/layout/_layout.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout/_nav.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout/_footer.css" asp-append-version="true">
     <!--components-->
     <link rel="stylesheet" href="~/css/components/_button.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/components/_avatar.css" asp-append-version="true" />
@@ -16,38 +24,18 @@
     @RenderSection("head", required: false)
 </head>
 <body>
-    <header class="app-nav">
-        <div class="app-nav__inner">
-            <!--left-->
-            <div class="app-nav__group">
-                <img class="app-nav__logo" src="~/images/logo.png" alt="Logo">
-                <span class="app-nav__brand">67 Food</span>                
-                <a class="app-nav__link" href="#">HOME</a>
-                <a class="app-nav__link" href="#">ABOUT</a>
-            </div>
-            <!--right-->
-            <div class="app-nav__group">
-                <a class="app-nav__link" href="#">CART</a>
-                <a class="app-nav__link" href="#">MY ORDER</a>
-                <img src="/images/user/user.png" alt="User Avatar" class="avatar" />
-            </div>
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
-        </div>
-    </header>
+    <partial name="_Navigation" />
 
-    <main class="page-main">
+    <main class="page-main" id="main-content" tabindex="-1">
         <div class="container">
             @RenderBody()
         </div>
     </main>
 
-    <footer class="app-footer">
-        <div class="app-footer__inner">
-            <p>Copyrighted &copy; @DateTime.Today.Year</p>
-            <a class="app-footer__link" href="#">Privacy Policy</a>
-            <a class="app-footer__link" href="#">Terms of Service</a>
-        </div>
-    </footer>
+    <partial name="_Footer" />
+
     <!--Js Lib-->
     <script src="~/jsLib/jquery.min.js"></script>
     <!--java script-->

@@ -1,4 +1,4 @@
-﻿@layer components{
+@layer components{
     .avatar {
         width: 36px;
         height: 36px;
@@ -9,5 +9,13 @@
     .avatar--lg {
         width: 64px;
         height: 64px;
+    }
+
+    /* avatar used in the shared navigation */
+    .avatar--nav {
+        width: 50px;
+        height: 50px;
+        border: 2px solid var(--purple-600);
+        background: var(--white-0);
     }
 }
