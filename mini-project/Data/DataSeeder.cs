@@ -41,10 +41,6 @@ public static class DataSeeder
     private const decimal RestaurantLatitude = 3.159500m;
     private const decimal RestaurantLongitude = 101.721500m;
 
-    private const string DeliveryAssigned = "Assigned";
-    private const string DeliveryInTransit = "InTransit";
-    private const string DeliveryDelivered = "Delivered";
-
     private static readonly string[] OrderStatusPool =
     [
         .. Enumerable.Repeat(OrderStatuses.Delivered, 18),
@@ -589,9 +585,9 @@ public static class DataSeeder
     {
         var deliveryStatus = order.OrderStatus switch
         {
-            OrderStatuses.Delivered => DeliveryDelivered,
-            OrderStatuses.OutForDelivery => DeliveryInTransit,
-            _ => DeliveryAssigned,
+            OrderStatuses.Delivered => DeliveryStatuses.Delivered,
+            OrderStatuses.OutForDelivery => DeliveryStatuses.InTransit,
+            _ => DeliveryStatuses.Assigned,
         };
 
         DateTime? pickupTime = null;
@@ -622,7 +618,7 @@ public static class DataSeeder
         };
 
         // Only a moving or completed delivery has GPS pings.
-        if (pickupTime is not null && deliveryStatus is DeliveryInTransit or DeliveryDelivered)
+        if (pickupTime is not null && deliveryStatus is DeliveryStatuses.InTransit or DeliveryStatuses.Delivered)
         {
             var end = deliveredTime ?? now;
             var pointCount = faker.Random.Int(6, 10);

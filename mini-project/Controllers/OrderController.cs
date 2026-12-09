@@ -16,16 +16,19 @@ namespace mini_project.Controllers;
 public class OrderController : Controller
 {
     private const int HistoryPageSize = 10;
+    private const int DashboardPageSize = 8;
 
     private static readonly TimeZoneInfo KualaLumpurTimeZone = ResolveKualaLumpurTimeZone();
 
     private readonly DB _db;
     private readonly ICheckoutService _checkout;
+    private readonly IDeliveryService _delivery;
 
-    public OrderController(DB db, ICheckoutService checkout)
+    public OrderController(DB db, ICheckoutService checkout, IDeliveryService delivery)
     {
         _db = db;
         _checkout = checkout;
+        _delivery = delivery;
     }
 
     // ==============
@@ -85,6 +88,114 @@ public class OrderController : Controller
         TempData["Success"] = $"Order #{orderId} confirmed. Pay cash when your food arrives.";
 
         return RedirectToAction(nameof(Details), new { id = orderId });
+    }
+
+    // ==============
+    // Delivery dashboard (active orders + delivered/cancelled filters)
+    // ==============
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string filter = OrderFilters.Active,
+        int page = 1,
+        CancellationToken ct = default)
+    {
+        var userId = User.GetUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        // Reconcile delivery dispatch before showing the customer their orders:
+        // every ReadyForPickup order without a delivery gets the next available
+        // driver. The service is idempotent, so this is safe on every request.
+        await _delivery.AssignReadyForPickupOrdersAsync(userId.Value, ct);
+
+        var ordersQuery = _db.Orders
+            .AsNoTracking()
+            .Where(o => o.UserId == userId.Value);
+
+        var selectedFilter = OrderFilters.Normalize(filter);
+        var statuses = OrderFilters.StatusesFor(selectedFilter);
+
+        var filteredQuery = string.Equals(selectedFilter, OrderFilters.All, StringComparison.Ordinal)
+            ? ordersQuery
+            : ordersQuery.Where(o => statuses.Contains(o.OrderStatus));
+
+        var totalCount = await filteredQuery.CountAsync(ct);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)DashboardPageSize);
+        var currentPage = Math.Clamp(page, 1, Math.Max(1, totalPages));
+
+        var orders = await filteredQuery
+            .OrderByDescending(o => o.OrderDate)
+            .ThenByDescending(o => o.OrderId)
+            .Skip((currentPage - 1) * DashboardPageSize)
+            .Take(DashboardPageSize)
+            .Select(o => new OrderOverviewItemVM
+            {
+                OrderId = o.OrderId,
+                OrderDate = o.OrderDate,
+                OrderStatus = o.OrderStatus,
+                ItemCount = o.Items.Sum(i => i.Quantity),
+                TotalAmount = o.TotalAmount,
+                DeliveryStatus = o.Delivery != null ? o.Delivery.DeliveryStatus : null,
+                DriverName = o.Delivery != null ? o.Delivery.Driver.DriverName : null,
+                DriverPhone = o.Delivery != null ? o.Delivery.Driver.Phone : null,
+                VehicleNumber = o.Delivery != null ? o.Delivery.Driver.VehicleNumber : null,
+                PickupTime = o.Delivery != null ? o.Delivery.PickupTime : null,
+            })
+            .ToListAsync(ct);
+
+        foreach (var order in orders)
+        {
+            order.OrderDate = ToKualaLumpur(order.OrderDate);
+
+            if (order.PickupTime is not null)
+            {
+                order.PickupTime = ToKualaLumpur(order.PickupTime.Value);
+            }
+        }
+
+        var statusCounts = await ordersQuery
+            .GroupBy(o => o.OrderStatus)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToListAsync(ct);
+
+        int CountForFilter(string value)
+        {
+            if (string.Equals(value, OrderFilters.All, StringComparison.Ordinal))
+            {
+                return statusCounts.Sum(row => row.Count);
+            }
+
+            var wanted = OrderFilters.StatusesFor(value);
+
+            return statusCounts
+                .Where(row => wanted.Contains(row.Status, StringComparer.Ordinal))
+                .Sum(row => row.Count);
+        }
+
+        var filters = OrderFilters.Values
+            .Select(value => new OrderFilterOptionVM
+            {
+                Value = value,
+                Label = OrderFilters.GetLabel(value),
+                Count = CountForFilter(value),
+                IsSelected = string.Equals(value, selectedFilter, StringComparison.Ordinal),
+            })
+            .ToList();
+
+        var vm = new OrderOverviewVM
+        {
+            Orders = orders,
+            Filters = filters,
+            Filter = selectedFilter,
+            Page = currentPage,
+            PageSize = DashboardPageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages,
+        };
+
+        return View(vm);
     }
 
     // ==============
@@ -151,12 +262,18 @@ public class OrderController : Controller
             return Challenge();
         }
 
+        // A ready order may have been advanced without a rider yet; dispatch it
+        // now so the detail page always reflects the real delivery state.
+        await _delivery.AssignDriverForOrderAsync(id, userId.Value, ct);
+
         var order = await _db.Orders
             .AsNoTracking()
             .Include(o => o.Address)
             .Include(o => o.Items)
             .ThenInclude(i => i.Product)
             .Include(o => o.Payments)
+            .Include(o => o.Delivery)
+            .ThenInclude(d => d!.Driver)
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.OrderId == id && o.UserId == userId, ct);
 
@@ -195,6 +312,13 @@ public class OrderController : Controller
             PaymentStatus = payment?.PaymentStatus,
             PaymentDate = payment?.PaymentDate is null ? null : ToKualaLumpur(payment.PaymentDate.Value),
             TransactionId = payment?.TransactionId,
+            DeliveryStatus = order.Delivery?.DeliveryStatus,
+            DriverName = order.Delivery?.Driver.DriverName,
+            DriverPhone = order.Delivery?.Driver.Phone,
+            VehicleNumber = order.Delivery?.Driver.VehicleNumber,
+            PickupTime = order.Delivery?.PickupTime is null
+                ? null
+                : ToKualaLumpur(order.Delivery.PickupTime.Value),
             CanCancel = OrderStatuses.IsCustomerCancellable(order.OrderStatus)
                 && !order.Payments.Any(p => string.Equals(p.PaymentStatus, PaymentStatuses.Successful, StringComparison.Ordinal)),
         };

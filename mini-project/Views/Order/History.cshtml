@@ -1,7 +1,7 @@
 @model OrderHistoryVM
 
 @{
-    ViewData["Title"] = "My orders";
+    ViewData["Title"] = "Order history";
 }
 
 @section head {
@@ -9,14 +9,17 @@
 }
 
 <div class="order-page">
-    <header class="order-page__head">
-        <p class="order-page__eyebrow">Account</p>
-        <h1 class="order-page__title">My orders</h1>
-        <p class="order-page__lede">
-            @(Model.TotalCount == 0
-                ? "You have not placed an order yet."
-                : $"{Model.TotalCount} order{(Model.TotalCount == 1 ? string.Empty : "s")} so far, newest first.")
-        </p>
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Account</p>
+            <h1 class="order-page__title">Order history</h1>
+            <p class="order-page__lede">
+                @(Model.TotalCount == 0
+                    ? "You have not placed an order yet."
+                    : $"{Model.TotalCount} order{(Model.TotalCount == 1 ? string.Empty : "s")} so far, newest first.")
+            </p>
+        </div>
+        <a class="btn btn--ghost" asp-controller="Order" asp-action="Index">Active orders</a>
     </header>
 
     @if (TempData["Success"] is string success)

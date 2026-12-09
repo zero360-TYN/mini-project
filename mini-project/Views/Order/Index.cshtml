@@ -1,0 +1,190 @@
+@model OrderOverviewVM
+@using mini_project.Constants
+
+@{
+    ViewData["Title"] = "My orders";
+    var progressLabels = new[] { "Placed", "Preparing", "Ready", "On the way", "Delivered" };
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+}
+
+<div class="order-page">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Delivery</p>
+            <h1 class="order-page__title">My orders</h1>
+            <p class="order-page__lede">
+                Follow every order from the kitchen to your door, including the rider
+                assigned to it. Delivered and cancelled orders are kept in your history.
+            </p>
+        </div>
+        <div class="order-page__head-actions">
+            <a class="btn btn--ghost" asp-controller="Order" asp-action="History">Order history</a>
+        </div>
+    </header>
+
+    <nav class="order-filter" aria-label="Filter orders">
+        @foreach (var option in Model.Filters)
+        {
+            <a class="order-filter__tab @(option.IsSelected ? "order-filter__tab--active" : null)"
+               asp-controller="Order"
+               asp-action="Index"
+               asp-route-filter="@option.Value"
+               aria-current="@(option.IsSelected ? "page" : null)">
+                @option.Label
+                <span class="order-filter__count">@option.Count</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            @if (string.Equals(Model.Filter, OrderFilters.Delivered, StringComparison.Ordinal))
+            {
+                <h2 class="order-card__title">No delivered orders yet</h2>
+                <p>Orders appear here after a rider has completed the delivery.</p>
+            }
+            else if (string.Equals(Model.Filter, OrderFilters.Cancelled, StringComparison.Ordinal))
+            {
+                <h2 class="order-card__title">No cancelled orders</h2>
+                <p>Orders you cancel before the kitchen starts preparing them appear here.</p>
+            }
+            else if (string.Equals(Model.Filter, OrderFilters.All, StringComparison.Ordinal))
+            {
+                <h2 class="order-card__title">No orders yet</h2>
+                <p>When you check out, your orders will appear here.</p>
+            }
+            else
+            {
+                <h2 class="order-card__title">Nothing in progress</h2>
+                <p>You have no active orders right now. Browse the menu to start a new one.</p>
+            }
+
+            <a class="btn btn--primary" asp-controller="Menu" asp-action="Index">Browse the menu</a>
+        </section>
+    }
+    else
+    {
+        <ul class="order-overview">
+            @foreach (var order in Model.Orders)
+            {
+                <li class="order-overview__item">
+                    <div class="order-overview__head">
+                        <div class="order-overview__identity">
+                            <a class="order-overview__id"
+                               asp-controller="Order"
+                               asp-action="Details"
+                               asp-route-id="@order.OrderId">Order #@order.OrderId</a>
+                            <span class="order-overview__date">
+                                @order.OrderDate.ToString("d MMM yyyy, h:mm tt")
+                                &middot; @order.ItemCount item@(order.ItemCount == 1 ? string.Empty : "s")
+                            </span>
+                        </div>
+                        <span class="order-status order-status--@order.StatusTone">@order.StatusLabel</span>
+                    </div>
+
+                    @if (!order.IsCancelled)
+                    {
+                        <ol class="order-steps" aria-label="Order progress">
+                            @for (var index = 0; index < progressLabels.Length; index++)
+                            {
+                                var stepNumber = index + 1;
+                                var stepClass = stepNumber <= order.ProgressStep
+                                    ? "order-steps__step order-steps__step--done"
+                                    : "order-steps__step";
+
+                                if (stepNumber == order.ProgressStep)
+                                {
+                                    stepClass += " order-steps__step--current";
+                                }
+
+                                <li class="@stepClass"
+                                    aria-current="@(stepNumber == order.ProgressStep ? "step" : null)">
+                                    @progressLabels[index]
+                                </li>
+                            }
+                        </ol>
+                    }
+
+                    @if (order.HasDelivery && !order.IsCancelled)
+                    {
+                        <div class="order-rider">
+                            <div class="order-rider__body">
+                                <span class="order-rider__name">@order.DriverName</span>
+                                <span class="order-rider__meta">
+                                    @order.VehicleNumber &middot; @order.DeliveryStatusLabel
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(order.DeliveryNote))
+                                {
+                                    <span class="order-rider__meta">@order.DeliveryNote</span>
+                                }
+                                @if (order.PickupTime is not null)
+                                {
+                                    <span class="order-rider__meta">
+                                        Picked up @order.PickupTime.Value.ToString("d MMM, h:mm tt")
+                                    </span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(order.DriverPhone))
+                            {
+                                <a class="order-rider__phone" href="tel:@order.DriverPhone">@order.DriverPhone</a>
+                            }
+                        </div>
+                    }
+                    else if (order.IsAwaitingDriver)
+                    {
+                        <p class="order-overview__note" role="status">
+                            We are finding an available rider for this order.
+                        </p>
+                    }
+
+                    <div class="order-overview__summary">
+                        <span class="order-overview__total">RM @order.TotalAmount.ToString("0.00")</span>
+                        <a class="btn"
+                           asp-controller="Order"
+                           asp-action="Details"
+                           asp-route-id="@order.OrderId">View order</a>
+                    </div>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Order pages">
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="btn"
+                       asp-controller="Order"
+                       asp-action="Index"
+                       asp-route-filter="@Model.Filter"
+                       asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn"
+                       asp-controller="Order"
+                       asp-action="Index"
+                       asp-route-filter="@Model.Filter"
+                       asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>
