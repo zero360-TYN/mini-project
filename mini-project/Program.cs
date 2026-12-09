@@ -4,6 +4,7 @@ global using mini_project.ViewModels;
 
 using Microsoft.EntityFrameworkCore;
 using mini_project.Data;
+using mini_project.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -26,6 +27,9 @@ builder.Services.AddAuthentication("MyCookieAuth").AddCookie("MyCookieAuth", opt
 });
 builder.Services.AddDbContext<DB>(options =>
     options.UseSqlite("Data Source=app.db"));
+
+builder.Services.AddScoped<ICheckoutService, CheckoutService>();
+builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 
 var app = builder.Build();
 

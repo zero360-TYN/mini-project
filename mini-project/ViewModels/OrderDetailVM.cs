@@ -39,6 +39,15 @@ public class OrderDetailVM
 
     public bool CanCancel { get; set; }
 
+    /// <summary>
+    /// True when the customer still owes money by card and may start (or retry)
+    /// a Stripe Checkout Session from the order detail page.
+    /// </summary>
+    public bool CanPayCard =>
+        string.Equals(PaymentMethod, PaymentMethods.Card, StringComparison.Ordinal)
+        && string.Equals(PaymentStatus, PaymentStatuses.Pending, StringComparison.Ordinal)
+        && !string.Equals(OrderStatus, OrderStatuses.Cancelled, StringComparison.Ordinal);
+
     public string StatusLabel => OrderStatuses.GetLabel(OrderStatus);
 
     public string? PaymentMethodLabel => PaymentMethod is null ? null : PaymentMethods.GetLabel(PaymentMethod);

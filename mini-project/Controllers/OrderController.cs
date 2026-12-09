@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using mini_project.Constants;
 using mini_project.Extensions;
+using mini_project.Services;
 
 namespace mini_project.Controllers;
 
@@ -19,21 +19,13 @@ public class OrderController : Controller
 
     private static readonly TimeZoneInfo KualaLumpurTimeZone = ResolveKualaLumpurTimeZone();
 
-    private static readonly IReadOnlyList<PaymentMethodOptionVM> PaymentOptions =
-        PaymentMethods.All
-            .Select(method => new PaymentMethodOptionVM
-            {
-                Value = method,
-                Label = PaymentMethods.GetLabel(method),
-                Description = PaymentMethods.GetDescription(method),
-            })
-            .ToList();
-
     private readonly DB _db;
+    private readonly ICheckoutService _checkout;
 
-    public OrderController(DB db)
+    public OrderController(DB db, ICheckoutService checkout)
     {
         _db = db;
+        _checkout = checkout;
     }
 
     // ==============
@@ -48,13 +40,7 @@ public class OrderController : Controller
             return Challenge();
         }
 
-        var cart = await _db.Carts
-            .AsNoTracking()
-            .Include(c => c.Items)
-            .ThenInclude(i => i.Product)
-            .FirstOrDefaultAsync(c => c.UserId == userId, ct);
-
-        var vm = await BuildCheckoutVMAsync(userId.Value, cart, ct);
+        var vm = await _checkout.BuildAsync(userId.Value, ct);
 
         return View(vm);
     }
@@ -69,83 +55,36 @@ public class OrderController : Controller
             return Challenge();
         }
 
-        var cart = await _db.Carts
-            .Include(c => c.Items)
-            .ThenInclude(i => i.Product)
-            .FirstOrDefaultAsync(c => c.UserId == userId, ct);
-
-        ValidateCart(cart, ModelState);
-
-        if (!string.IsNullOrWhiteSpace(vm.PaymentMethod) && !PaymentMethods.IsSupported(vm.PaymentMethod))
-        {
-            ModelState.AddModelError(nameof(vm.PaymentMethod), "Choose a supported payment method.");
-        }
-
-        // Only addresses that belong to this user may be used, even if a crafted
-        // form posts someone else's address id.
-        var addressIsOwned = vm.AddressId > 0
-            && await _db.Addresses
-                .AsNoTracking()
-                .AnyAsync(a => a.AddressId == vm.AddressId && a.UserId == userId, ct);
-
-        if (vm.AddressId > 0 && !addressIsOwned)
-        {
-            ModelState.AddModelError(nameof(vm.AddressId), "Choose one of your saved delivery addresses.");
-        }
-
         if (!ModelState.IsValid)
         {
-            var invalidVm = await BuildCheckoutVMAsync(userId.Value, cart, ct);
-            invalidVm.AddressId = vm.AddressId;
-            invalidVm.PaymentMethod = vm.PaymentMethod;
-            return View(invalidVm);
+            return View(await BuildSubmittedCheckoutVMAsync(userId.Value, vm, ct));
         }
 
-        // ValidateCart guarantees a non-empty cart before we reach this point.
-        var checkoutCart = cart!;
-        var total = checkoutCart.Items.Sum(item => item.Product.Price * item.Quantity);
+        var result = await _checkout.PlaceOrderAsync(
+            userId.Value,
+            vm.AddressId,
+            vm.PaymentMethod,
+            ct);
 
-        var order = new Order
+        if (!result.Succeeded)
         {
-            UserId = userId.Value,
-            AddressId = vm.AddressId,
-            OrderDate = DateTime.UtcNow,
-            OrderStatus = OrderStatuses.Pending,
-            TotalAmount = total,
-            Items = checkoutCart.Items.Select(item => new OrderItem
-            {
-                ProductId = item.ProductId,
-                Quantity = item.Quantity,
-                UnitPrice = item.Product.Price,
-                Subtotal = item.Product.Price * item.Quantity,
-            }).ToList(),
-        };
-
-        // The order is payable straight away; the payment module confirms it later.
-        order.Payments.Add(new Payment
-        {
-            PaymentMethod = vm.PaymentMethod,
-            Amount = total,
-            PaymentStatus = PaymentStatuses.Pending,
-        });
-
-        foreach (var item in checkoutCart.Items)
-        {
-            item.Product.StockQuantity -= item.Quantity;
+            AddCheckoutErrors(result);
+            return View(await BuildSubmittedCheckoutVMAsync(userId.Value, vm, ct));
         }
 
-        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+        var orderId = result.OrderId!.Value;
 
-        _db.Orders.Add(order);
-        // Checking out consumes the cart: deleting it also removes its CART_ITEM rows.
-        _db.Carts.Remove(checkoutCart);
+        if (string.Equals(vm.PaymentMethod, PaymentMethods.Card, StringComparison.Ordinal))
+        {
+            // Card orders are paid from the order detail page, which starts a Stripe
+            // Checkout Session. Cash orders simply wait for an admin to confirm them.
+            TempData["Success"] = $"Order #{orderId} placed. Complete the card payment to confirm it.";
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
 
-        await _db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
+        TempData["Success"] = $"Order #{orderId} confirmed. Pay cash when your food arrives.";
 
-        TempData["Success"] = $"Order #{order.OrderId} placed. Your payment is pending.";
-
-        return RedirectToAction(nameof(Details), new { id = order.OrderId });
+        return RedirectToAction(nameof(Details), new { id = orderId });
     }
 
     // ==============
@@ -256,7 +195,8 @@ public class OrderController : Controller
             PaymentStatus = payment?.PaymentStatus,
             PaymentDate = payment?.PaymentDate is null ? null : ToKualaLumpur(payment.PaymentDate.Value),
             TransactionId = payment?.TransactionId,
-            CanCancel = order.OrderStatus == OrderStatuses.Pending,
+            CanCancel = OrderStatuses.IsCustomerCancellable(order.OrderStatus)
+                && !order.Payments.Any(p => string.Equals(p.PaymentStatus, PaymentStatuses.Successful, StringComparison.Ordinal)),
         };
 
         return View(vm);
@@ -285,9 +225,17 @@ public class OrderController : Controller
             return NotFound();
         }
 
-        if (order.OrderStatus != OrderStatuses.Pending)
+        if (!OrderStatuses.IsCustomerCancellable(order.OrderStatus))
         {
-            TempData["Error"] = "Only pending orders can be cancelled.";
+            TempData["Error"] = "This order can no longer be cancelled because it is already being prepared or delivered.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // A paid card order must be refunded through Stripe instead of being
+        // cancelled from the website.
+        if (order.Payments.Any(p => string.Equals(p.PaymentStatus, PaymentStatuses.Successful, StringComparison.Ordinal)))
+        {
+            TempData["Error"] = "This order has already been paid by card, so it cannot be cancelled online.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -321,73 +269,28 @@ public class OrderController : Controller
     // ==============
     // Helpers
     // ==============
-    private async Task<CheckoutVM> BuildCheckoutVMAsync(int userId, Cart? cart, CancellationToken ct)
+    private async Task<CheckoutVM> BuildSubmittedCheckoutVMAsync(
+        int userId,
+        CheckoutVM submitted,
+        CancellationToken ct)
     {
-        var addresses = await _db.Addresses
-            .AsNoTracking()
-            .Where(a => a.UserId == userId)
-            .OrderByDescending(a => a.IsDefault)
-            .ThenBy(a => a.AddressId)
-            .Select(a => new AddressOptionVM
-            {
-                AddressId = a.AddressId,
-                RecipientName = a.RecipientName,
-                Phone = a.Phone,
-                AddressLine = a.AddressLine,
-                City = a.City,
-                Postcode = a.Postcode,
-                State = a.State,
-                IsDefault = a.IsDefault,
-            })
-            .ToListAsync(ct);
+        var vm = await _checkout.BuildAsync(userId, ct);
 
-        var items = cart?.Items
-            .OrderBy(i => i.CartItemId)
-            .Select(i => new CheckoutItemVM
-            {
-                ProductId = i.ProductId,
-                ProductName = i.Product.ProductName,
-                Quantity = i.Quantity,
-                UnitPrice = i.Product.Price,
-                Subtotal = i.Product.Price * i.Quantity,
-            })
-            .ToList() ?? [];
+        vm.AddressId = submitted.AddressId;
 
-        var defaultAddress = addresses.FirstOrDefault(a => a.IsDefault) ?? addresses.FirstOrDefault();
-
-        return new CheckoutVM
+        if (PaymentMethods.IsSupported(submitted.PaymentMethod))
         {
-            Items = items,
-            Addresses = addresses,
-            PaymentMethods = PaymentOptions,
-            TotalAmount = items.Sum(i => i.Subtotal),
-            AddressId = defaultAddress?.AddressId ?? 0,
-            PaymentMethod = PaymentOptions[0].Value,
-        };
-    }
-
-    private static void ValidateCart(Cart? cart, ModelStateDictionary modelState)
-    {
-        if (cart is null || cart.Items.Count == 0)
-        {
-            modelState.AddModelError(string.Empty, "Your cart is empty, so there is nothing to check out.");
-            return;
+            vm.PaymentMethod = submitted.PaymentMethod;
         }
 
-        foreach (var item in cart.Items)
+        return vm;
+    }
+
+    private void AddCheckoutErrors(OrderCheckoutResult result)
+    {
+        foreach (var error in result.Errors)
         {
-            if (item.Quantity <= 0)
-            {
-                modelState.AddModelError(string.Empty, $"{item.Product.ProductName} has an invalid quantity in your cart.");
-            }
-            else if (!item.Product.Availability)
-            {
-                modelState.AddModelError(string.Empty, $"{item.Product.ProductName} is not available right now.");
-            }
-            else if (item.Quantity > item.Product.StockQuantity)
-            {
-                modelState.AddModelError(string.Empty, $"Only {item.Product.StockQuantity} \u00d7 {item.Product.ProductName} left in stock.");
-            }
+            ModelState.AddModelError(error.Field, error.Message);
         }
     }
 

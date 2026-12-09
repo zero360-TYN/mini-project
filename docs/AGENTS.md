@@ -27,7 +27,7 @@
 | Audience | Local customers in Kuala Lumpur; later delivery drivers and admins |
 | Current stage | Layout and design system are in place; the home page is still a style-verification page; business modules are not implemented |
 | Authentication | Not implemented yet (`USER`, `OTP_VERIFICATION` are planned in the ERD) |
-| Payments | Not implemented yet (`PAYMENT` is planned in the ERD; statuses `pending/successful/cancelled`) |
+| Payments | Implemented: cash on delivery (admin updates order status) and card via Stripe Checkout; see [Module-payment.md](Module-payment.md) |
 
 Existing module docs:
 
@@ -388,15 +388,16 @@ These are facts about the current codebase, not completed capabilities:
 - `wwwroot/css/pages/home.css` is not referenced by the layout or the page yet.
 - `TestingController` sets `ViewBag.apikey` while the view reads `ViewBag.ApiKey`. Dynamic `ViewBag` lookup is case-insensitive, so it works, but new code should standardize on `ViewBag.ApiKey`.
 - `wwwroot/js/app.js` is currently empty.
-- There is no login/authorization, payment gateway, order state machine, or test project.
+- There is no login/authorization for reviews, order state machine, or test project.
 - All ERD entities exist in code (`AppUser`, `Address`, `OtpVerification`, `Category`, `Product`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`, `Driver`, `Delivery`, `TrackingLocation`, `Review`), but no migration covers the business tables yet; the auth tables are the only migrated business tables.
 - `AppUser` is mapped by convention to the `AppUsers` table (the ERD calls it `USER`). `Address.UserId`, `Cart.UserId`, `Order.UserId`, and `Review.UserId` are real FKs to `AppUsers`.
 - Delete behavior: `ADDRESS`→`AppUsers`, `CART`→`AppUsers`, `PRODUCT`→`CATEGORY`, `CART_ITEM`→`CART`/`PRODUCT`, `ORDER_ITEM`→`ORDERS`, `REVIEW`→`ORDERS`/`PRODUCT`/`AppUsers`, and `ORDERS`→`DELIVERY`→`TRACKING_LOCATION` cascade. `ORDERS`→`AppUsers`/`ADDRESS`, `DELIVERY`→`DRIVER`, `ORDER_ITEM`→`PRODUCT`, and `PAYMENT`→`ORDERS` are `Restrict`, so order, sales, and payment history survive.
 - `ORDERS`↔`DELIVERY` is one-to-one; `ORDERS`→`PAYMENT`, `ORDER_ITEM`, and `REVIEW` are one-to-many.
-- `OrderController` implements cart checkout: `/Order/Checkout` (GET/POST), `/Order/History`, `/Order/Details/{id}`, and `POST /Order/Cancel/{id}`. Checkout needs a saved address and a non-empty cart; in one transaction it creates a `Pending` order with `OrderItem` snapshots, a `Pending` payment, decrements stock, and deletes the cart. Totals are always recalculated server-side.
+- `OrderController` implements cart checkout: `/Order/Checkout` (GET/POST), `/Order/History`, `/Order/Details/{id}`, and `POST /Order/Cancel/{id}`. Checkout needs a saved address and a non-empty cart; in one transaction it creates an order with `OrderItem` snapshots, a `Pending` payment, decrements stock, and deletes the cart. Cash orders start `Confirmed`; card orders start `Pending` until Stripe confirms payment. Totals are always recalculated server-side.
 - `CartController` implements `/Cart` and `POST /Cart/Add|UpdateQuantity|Remove|Clear`. A user has at most one cart; quantities are capped by stock, `CART_ITEM.subtotal` is recalculated from the current product price on every change, and the cart row is deleted when its last line goes. The navigation count comes from the `CartBadge` view component.
 - `MenuController` serves the public menu at `/Menu` (category chips, escaped search, 12 dishes per page) and `/Menu/Details/{id}`. Sold-out dishes are shown but cannot be ordered, low stock is flagged, and only signed-in customers see the add-to-cart form, which posts to `CartController.Add` with a local `returnUrl` back to the current menu page.
-- Controllers, services, and views for the payment gateway and reviews still do not exist; checkout records a `Pending` payment but nothing confirms it yet.
+- `PaymentController` implements card payments with Stripe Checkout: `POST /Payment/Checkout` (the card button on checkout), `GET /Payment/Success`, `GET /Payment/Cancel`, `POST /Payment/Pay/{id}` (retry), and `POST /Payment/Webhook` (only when `Stripe:WebhookSecret` is configured). Successful card payment marks the `Payment` `Successful` and moves a still-`Pending` order to `Confirmed`. Cash on delivery does not use Stripe; its order starts `Confirmed` and an admin updates the order status after collecting the money. `CheckoutService` is shared by both paths so order creation and totals live in one place. Customers can cancel only `Pending`/`Confirmed` orders, and a card order that has already been paid cannot be cancelled online.
+- Reviews controllers, services, and views still do not exist.
 
 ---
 
