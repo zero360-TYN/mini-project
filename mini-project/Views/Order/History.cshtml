@@ -1,0 +1,78 @@
+@model OrderHistoryVM
+
+@{
+    ViewData["Title"] = "My orders";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+}
+
+<div class="order-page">
+    <header class="order-page__head">
+        <p class="order-page__eyebrow">Account</p>
+        <h1 class="order-page__title">My orders</h1>
+        <p class="order-page__lede">
+            @(Model.TotalCount == 0
+                ? "You have not placed an order yet."
+                : $"{Model.TotalCount} order{(Model.TotalCount == 1 ? string.Empty : "s")} so far, newest first.")
+        </p>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            <h2 class="order-card__title">No orders yet</h2>
+            <p>When you check out, your orders will appear here.</p>
+            <a class="btn btn--primary" asp-controller="Home" asp-action="Index">Browse the menu</a>
+        </section>
+    }
+    else
+    {
+        <ul class="order-history">
+            @foreach (var order in Model.Orders)
+            {
+                <li class="order-history__item">
+                    <a class="order-history__link"
+                       asp-controller="Order"
+                       asp-action="Details"
+                       asp-route-id="@order.OrderId">
+                        <span class="order-history__main">
+                            <span class="order-history__id">Order #@order.OrderId</span>
+                            <span class="order-history__date">@order.OrderDate.ToString("d MMM yyyy, h:mm tt")</span>
+                        </span>
+                        <span class="order-history__meta">
+                            <span class="order-status">@order.StatusLabel</span>
+                            <span class="order-history__count">
+                                @order.ItemCount item@(order.ItemCount == 1 ? string.Empty : "s")
+                            </span>
+                            <span class="order-history__total">RM @order.TotalAmount.ToString("0.00")</span>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Order history pages">
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="btn" asp-controller="Order" asp-action="History" asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn" asp-controller="Order" asp-action="History" asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>

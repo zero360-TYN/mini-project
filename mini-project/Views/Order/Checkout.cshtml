@@ -1,0 +1,139 @@
+@model CheckoutVM
+
+@{
+    ViewData["Title"] = "Checkout";
+    var hasItems = Model.Items.Count > 0;
+    var hasAddresses = Model.Addresses.Count > 0;
+    var hasModelErrors = ViewData.ModelState[string.Empty]?.Errors.Count > 0;
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+}
+
+<div class="order-page">
+    <header class="order-page__head">
+        <p class="order-page__eyebrow">Checkout</p>
+        <h1 class="order-page__title">Almost there</h1>
+        <p class="order-page__lede">Confirm your cart, choose a delivery address, and pick how you want to pay.</p>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    @if (!hasItems)
+    {
+        <section class="order-card order-empty">
+            <h2 class="order-card__title">Your cart is empty</h2>
+            <p>Add something from the menu before checking out.</p>
+            <a class="btn btn--primary" asp-controller="Home" asp-action="Index">Back to home</a>
+        </section>
+    }
+    else
+    {
+        <form asp-controller="Order" asp-action="Checkout" method="post" class="order-checkout">
+            @Html.AntiForgeryToken()
+
+            @if (hasModelErrors)
+            {
+                <div asp-validation-summary="ModelOnly" class="order-alert order-alert--error" role="alert"></div>
+            }
+
+            <div class="order-checkout__grid">
+                <div class="order-checkout__main">
+                    <fieldset class="order-fieldset">
+                        <legend class="order-fieldset__legend">Delivery address</legend>
+
+                        @if (!hasAddresses)
+                        {
+                            <p class="order-fieldset__empty">
+                                You have no saved delivery address yet. Add one from your account before checking out.
+                            </p>
+                        }
+                        else
+                        {
+                            <div class="order-options">
+                                @foreach (var address in Model.Addresses)
+                                {
+                                    <label class="order-option">
+                                        <input class="order-option__input"
+                                               type="radio"
+                                               name="AddressId"
+                                               value="@address.AddressId"
+                                               checked="@(Model.AddressId == address.AddressId ? "checked" : null)" />
+                                        <span class="order-option__body">
+                                            <span class="order-option__title">
+                                                @address.RecipientName
+                                                <span class="order-option__meta">@address.Phone</span>
+                                            </span>
+                                            <span class="order-option__text">@address.FullAddress</span>
+                                            @if (address.IsDefault)
+                                            {
+                                                <span class="order-tag">Default</span>
+                                            }
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                            <span asp-validation-for="AddressId" class="order-field__error"></span>
+                        }
+                    </fieldset>
+
+                    <fieldset class="order-fieldset">
+                        <legend class="order-fieldset__legend">Payment method</legend>
+
+                        <div class="order-options">
+                            @foreach (var method in Model.PaymentMethods)
+                            {
+                                <label class="order-option">
+                                    <input class="order-option__input"
+                                           type="radio"
+                                           name="PaymentMethod"
+                                           value="@method.Value"
+                                           checked="@(string.Equals(Model.PaymentMethod, method.Value, StringComparison.Ordinal) ? "checked" : null)" />
+                                    <span class="order-option__body">
+                                        <span class="order-option__title">@method.Label</span>
+                                        <span class="order-option__hint">@method.Description</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                        <span asp-validation-for="PaymentMethod" class="order-field__error"></span>
+                    </fieldset>
+                </div>
+
+                <aside class="order-summary" aria-label="Order summary">
+                    <h2 class="order-summary__title">Order summary</h2>
+
+                    <ul class="order-lines">
+                        @foreach (var item in Model.Items)
+                        {
+                            <li class="order-lines__row">
+                                <span class="order-lines__name">
+                                    @item.ProductName
+                                    <span class="order-lines__qty">@item.Quantity &times; RM @item.UnitPrice.ToString("0.00")</span>
+                                </span>
+                                <span class="order-lines__amount">RM @item.Subtotal.ToString("0.00")</span>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="order-total">
+                        <span class="order-total__label">Total</span>
+                        <strong class="order-total__amount">RM @Model.TotalAmount.ToString("0.00")</strong>
+                    </div>
+
+                    <button type="submit" class="btn btn--primary order-summary__submit">Place order</button>
+                    <p class="order-summary__note">Prices and stock are checked again when you place the order.</p>
+                </aside>
+            </div>
+        </form>
+    }
+</div>
