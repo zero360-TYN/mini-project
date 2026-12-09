@@ -364,3 +364,8 @@ FodyWeavers.xsd
 
 # Ignore appsettings files that may contain sensitive information
 appsettings.Development.json
+
+#sqlite
+*.db
+*.db-shm
+*.db-wal
