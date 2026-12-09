@@ -26,6 +26,14 @@ public static class OrderStatuses
             [Cancelled] = "Cancelled",
         };
 
+    /// <summary>
+    /// A customer may still cancel while the order is pending payment or merely
+    /// confirmed. Once the kitchen starts preparing it, cancellation stops.
+    /// </summary>
+    public static bool IsCustomerCancellable(string status) =>
+        string.Equals(status, Pending, StringComparison.Ordinal)
+        || string.Equals(status, Confirmed, StringComparison.Ordinal);
+
     /// <summary>Human-readable label for a stored status; falls back to the raw value.</summary>
     public static string GetLabel(string status) =>
         Labels.TryGetValue(status, out var label) ? label : status;

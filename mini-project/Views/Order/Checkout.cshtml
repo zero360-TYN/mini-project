@@ -1,10 +1,12 @@
 @model CheckoutVM
+@using mini_project.Constants
 
 @{
     ViewData["Title"] = "Checkout";
     var hasItems = Model.Items.Count > 0;
     var hasAddresses = Model.Addresses.Count > 0;
     var hasModelErrors = ViewData.ModelState[string.Empty]?.Errors.Count > 0;
+    var isCard = string.Equals(Model.PaymentMethod, PaymentMethods.Card, StringComparison.Ordinal);
 }
 
 @section head {
@@ -38,7 +40,8 @@
     }
     else
     {
-        <form asp-controller="Order" asp-action="Checkout" method="post" class="order-checkout">
+        <form asp-controller="Order" asp-action="Checkout" method="post" class="order-checkout"
+              id="checkout-form" data-card-method="@PaymentMethods.Card">
             @Html.AntiForgeryToken()
 
             @if (hasModelErrors)
@@ -130,10 +133,32 @@
                         <strong class="order-total__amount">RM @Model.TotalAmount.ToString("0.00")</strong>
                     </div>
 
-                    <button type="submit" class="btn btn--primary order-summary__submit">Place order</button>
+                    <div class="order-summary__actions">
+                        <button type="submit"
+                                id="place-order-button"
+                                class="btn btn--primary order-summary__submit"
+                                formaction="@Url.Action("Checkout", "Order")"
+                                hidden="@(isCard ? "hidden" : null)">Place order</button>
+                        <button type="submit"
+                                id="pay-card-button"
+                                class="btn btn--primary order-summary__submit"
+                                formaction="@Url.Action("Checkout", "Payment")"
+                                hidden="@(isCard ? null : "hidden")">Pay with card</button>
+                    </div>
+
+                    <p class="order-summary__note" id="cash-payment-note" hidden="@(isCard ? "hidden" : null)">
+                        Pay the rider in cash when your food arrives.
+                    </p>
+                    <p class="order-summary__note" id="card-payment-note" hidden="@(isCard ? null : "hidden")">
+                        You will be redirected to Stripe to pay securely by card.
+                    </p>
                     <p class="order-summary__note">Prices and stock are checked again when you place the order.</p>
                 </aside>
             </div>
         </form>
     }
 </div>
+
+@section foot {
+    <script src="~/js/checkout-payment.js" asp-append-version="true"></script>
+}

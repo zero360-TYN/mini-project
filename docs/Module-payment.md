@@ -1,3 +1,38 @@
 Module: payment & bill
 This module allows users to make payments for their orders based on the items in their shopping cart.
 It calculates the total amount, including applicable charges, and provides a convenient checkout process.
+
+## Implemented flow
+
+- Checkout offers two methods: **Cash on delivery** and **Card**.
+- **Cash** never touches Stripe. `OrderController` creates an immediately `Confirmed` order with a
+  `Pending` cash payment; an admin updates the order status after the rider collects the money.
+- **Card** is handled by `PaymentController` with Stripe Checkout:
+  1. The card button on the checkout page posts to `POST /Payment/Checkout`.
+  2. `ICheckoutService` creates the order (status `Pending`) and its `Pending` card payment.
+  3. `IStripePaymentService` creates a hosted Stripe Checkout Session in MYR and the browser is redirected to Stripe.
+  4. `GET /Payment/Success` verifies the session is paid, marks the payment `Successful`, writes the Stripe
+     reference, and moves the order to `Confirmed`.
+  5. `GET /Payment/Cancel` leaves the order pending so the customer can retry from the order detail page.
+- `POST /Payment/Pay/{id}` starts a new Stripe session for a pending card payment (retry).
+- `POST /Payment/Webhook` confirms payments if the customer closes the browser before returning to the success page.
+  It is enabled only when a webhook secret is configured.
+
+## Cancellation rules
+
+- A customer may cancel only while the order is `Pending` or `Confirmed`.
+- `Preparing`, `ReadyForPickup`, and `OutForDelivery` orders cannot be cancelled; neither can
+  `Delivered` or already `Cancelled` orders.
+- A card order that has already been paid cannot be cancelled online; it needs a refund through Stripe.
+
+## Configuration
+
+Set the secret key and (optionally) the webhook secret with user-secrets or environment variables:
+
+```powershell
+dotnet user-secrets set "Stripe:SecretKey" "sk_test_..." --project mini-project
+dotnet user-secrets set "Stripe:WebhookSecret" "whsec_..." --project mini-project
+```
+
+`Stripe:SecretKey` is preferred; the older `StripeAPI` setting is still read as a fallback.
+Never commit a real key. Card checkout shows a friendly error when no key is configured.

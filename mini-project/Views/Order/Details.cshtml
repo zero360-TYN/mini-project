@@ -101,6 +101,14 @@
                 </dl>
             </section>
 
+            @if (Model.CanPayCard)
+            {
+                <form asp-controller="Payment" asp-action="Pay" asp-route-id="@Model.OrderId" method="post" class="order-detail__actions">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn--primary order-summary__submit">Pay with card</button>
+                </form>
+            }
+
             @if (Model.CanCancel)
             {
                 <form asp-controller="Order" asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" class="order-detail__actions">
