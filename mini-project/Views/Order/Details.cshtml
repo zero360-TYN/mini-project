@@ -1,0 +1,115 @@
+@model OrderDetailVM
+
+@{
+    ViewData["Title"] = $"Order #{Model.OrderId}";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+}
+
+<div class="order-page">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">My orders</p>
+            <h1 class="order-page__title">Order #@Model.OrderId</h1>
+            <p class="order-page__lede">Placed on @Model.OrderDate.ToString("d MMM yyyy, h:mm tt")</p>
+        </div>
+        <span class="order-status">@Model.StatusLabel</span>
+    </header>
+
+    <div class="order-detail__grid">
+        <section class="order-card">
+            <h2 class="order-card__title">Items</h2>
+
+            <div class="order-table-wrap">
+                <table class="order-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Item</th>
+                            <th scope="col">Qty</th>
+                            <th scope="col">Unit price</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>@item.ProductName</td>
+                                <td>@item.Quantity</td>
+                                <td>RM @item.UnitPrice.ToString("0.00")</td>
+                                <td>RM @item.Subtotal.ToString("0.00")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="order-total">
+                <span class="order-total__label">Total</span>
+                <strong class="order-total__amount">RM @Model.TotalAmount.ToString("0.00")</strong>
+            </div>
+        </section>
+
+        <aside class="order-detail__aside">
+            <section class="order-card">
+                <h2 class="order-card__title">Delivery address</h2>
+                <address class="order-address">
+                    <span class="order-address__name">@Model.RecipientName</span>
+                    <span>@Model.Phone</span>
+                    <span>@Model.AddressLine</span>
+                    <span>@Model.Postcode @Model.City, @Model.State</span>
+                </address>
+            </section>
+
+            <section class="order-card">
+                <h2 class="order-card__title">Payment</h2>
+                <dl class="order-meta">
+                    <div class="order-meta__row">
+                        <dt>Method</dt>
+                        <dd>@(Model.PaymentMethodLabel ?? "—")</dd>
+                    </div>
+                    <div class="order-meta__row">
+                        <dt>Status</dt>
+                        <dd>@(Model.PaymentStatusLabel ?? "No payment record")</dd>
+                    </div>
+                    @if (Model.PaymentDate is not null)
+                    {
+                        <div class="order-meta__row">
+                            <dt>Paid on</dt>
+                            <dd>@Model.PaymentDate.Value.ToString("d MMM yyyy, h:mm tt")</dd>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.TransactionId))
+                    {
+                        <div class="order-meta__row">
+                            <dt>Reference</dt>
+                            <dd>@Model.TransactionId</dd>
+                        </div>
+                    }
+                </dl>
+            </section>
+
+            @if (Model.CanCancel)
+            {
+                <form asp-controller="Order" asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" class="order-detail__actions">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn order-cancel">Cancel order</button>
+                </form>
+            }
+        </aside>
+    </div>
+
+    <a class="order-page__back" asp-controller="Order" asp-action="History">&larr; Back to my orders</a>
+</div>

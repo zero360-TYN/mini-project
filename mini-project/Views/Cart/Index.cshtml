@@ -1,0 +1,150 @@
+@model CartVM
+
+@{
+    ViewData["Title"] = "Your cart";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/cart.css" asp-append-version="true" />
+}
+
+<div class="cart-page">
+    <header class="cart-page__head">
+        <p class="cart-page__eyebrow">Your order</p>
+        <h1 class="cart-page__title">Shopping cart</h1>
+        <p class="cart-page__lede">
+            @(Model.IsEmpty
+                ? "Your cart is waiting for something delicious."
+                : $"{Model.ItemCount} item{(Model.ItemCount == 1 ? string.Empty : "s")} ready to check out.")
+        </p>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="cart-alert cart-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="cart-alert cart-alert--error" role="alert">@error</div>
+    }
+
+    @if (Model.IsEmpty)
+    {
+        <section class="cart-card cart-empty">
+            <h2 class="cart-card__title">Your cart is empty</h2>
+            <p>Browse the menu and add something you like.</p>
+            <a class="btn btn--primary" asp-controller="Home" asp-action="Index">Back to home</a>
+        </section>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <section class="cart-card" aria-label="Cart items">
+                <ul class="cart-items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li class="cart-item">
+                            <img class="cart-item__image"
+                                 src="~/images/@item.ImagePath"
+                                 alt=""
+                                 width="72"
+                                 height="72"
+                                 asp-append-version="true" />
+
+                            <div class="cart-item__body">
+                                <div class="cart-item__head">
+                                    <h2 class="cart-item__name">@item.ProductName</h2>
+                                    <span class="cart-item__price">RM @item.UnitPrice.ToString("0.00") each</span>
+                                </div>
+
+                                @if (!item.IsAvailable)
+                                {
+                                    <p class="cart-item__warning">No longer available. Remove it to continue.</p>
+                                }
+                                else if (item.Quantity > item.StockQuantity)
+                                {
+                                    <p class="cart-item__warning">Only @item.StockQuantity left in stock.</p>
+                                }
+
+                                <div class="cart-item__controls">
+                                    <div class="cart-item__quantity" role="group" aria-label="Quantity for @item.ProductName">
+                                        <form asp-controller="Cart" asp-action="UpdateQuantity" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="cartItemId" value="@item.CartItemId" />
+                                            <input type="hidden" name="quantity" value="@(item.Quantity - 1)" />
+                                            <button type="submit"
+                                                    class="cart-item__step"
+                                                    aria-label="Decrease quantity of @item.ProductName"
+                                                    disabled="@(item.CanDecrease ? null : "disabled")">&minus;</button>
+                                        </form>
+
+                                        <span class="cart-item__count" aria-live="polite">@item.Quantity</span>
+
+                                        <form asp-controller="Cart" asp-action="UpdateQuantity" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="cartItemId" value="@item.CartItemId" />
+                                            <input type="hidden" name="quantity" value="@(item.Quantity + 1)" />
+                                            <button type="submit"
+                                                    class="cart-item__step"
+                                                    aria-label="Increase quantity of @item.ProductName"
+                                                    disabled="@(item.CanIncrease ? null : "disabled")">+</button>
+                                        </form>
+                                    </div>
+
+                                    <span class="cart-item__subtotal">RM @item.Subtotal.ToString("0.00")</span>
+
+                                    <form asp-controller="Cart" asp-action="Remove" method="post" class="cart-item__remove">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="cartItemId" value="@item.CartItemId" />
+                                        <button type="submit" class="cart-item__remove-button">
+                                            Remove<span class="visually-hidden"> @item.ProductName</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <aside class="cart-summary" aria-label="Cart summary">
+                <h2 class="cart-summary__title">Summary</h2>
+
+                <dl class="cart-summary__list">
+                    <div class="cart-summary__row">
+                        <dt>Items</dt>
+                        <dd>@Model.ItemCount</dd>
+                    </div>
+                    <div class="cart-summary__row">
+                        <dt>Subtotal</dt>
+                        <dd>RM @Model.TotalAmount.ToString("0.00")</dd>
+                    </div>
+                </dl>
+
+                <div class="cart-summary__total">
+                    <span>Total</span>
+                    <strong>RM @Model.TotalAmount.ToString("0.00")</strong>
+                </div>
+
+                @if (Model.HasStockWarning)
+                {
+                    <p class="cart-summary__warning">
+                        Some items need attention before checkout. Adjust or remove them first.
+                    </p>
+                }
+
+                <a class="btn btn--primary cart-summary__checkout"
+                   asp-controller="Order"
+                   asp-action="Checkout">Proceed to checkout</a>
+
+                <form asp-controller="Cart" asp-action="Clear" method="post" class="cart-summary__clear">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="cart-clear">Clear cart</button>
+                </form>
+
+                <p class="cart-summary__note">Stock and prices are confirmed again at checkout.</p>
+            </aside>
+        </div>
+    }
+</div>

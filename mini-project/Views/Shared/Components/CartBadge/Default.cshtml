@@ -1,0 +1,7 @@
+@model int
+
+@if (Model > 0)
+{
+    var label = Model == 1 ? "1 item in your cart" : $"{Model} items in your cart";
+    <span class="cart-badge" aria-label="@label">@(Model > 99 ? "99+" : Model.ToString())</span>
+}

@@ -1,4 +1,13 @@
 <header class="app-nav">
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"] as string;
+        var homeActive = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
+            ? "app-nav__link--active"
+            : null;
+        var menuActive = string.Equals(currentController, "Menu", StringComparison.OrdinalIgnoreCase)
+            ? "app-nav__link--active"
+            : null;
+    }
     <div class="container-wide app-nav__inner">
         <div class="app-nav__left">
             <a class="app-nav__brand" href="#" aria-label="Honkai Star food home">
@@ -9,8 +18,8 @@
             </a>
 
             <nav class="app-nav__links" aria-label="Primary">
-                <a class="app-nav__link app-nav__link--active" href="#">Home</a>
-                <a class="app-nav__link" href="#">Menu</a>
+                <a class="app-nav__link @homeActive" asp-controller="Home" asp-action="Index">Home</a>
+                <a class="app-nav__link @menuActive" asp-controller="Menu" asp-action="Index">Menu</a>
                 <a class="app-nav__link" href="#">Deals</a>
                 <a class="app-nav__link" href="#">About</a>
             </nav>
@@ -32,11 +41,12 @@
                 </svg>
             </button>
 
-            <a class="app-nav__cart" href="#">
+            <a class="app-nav__cart" asp-controller="Cart" asp-action="Index">
                 <span class="app-nav__cart-label">Cart</span>
+                @await Component.InvokeAsync("CartBadge")
             </a>
 
-            <a class="app-nav__item app-nav__item--my-order" href="#">My Order</a>
+            <a class="app-nav__item app-nav__item--my-order" asp-controller="Order" asp-action="History">My Order</a>
 
             <a class="app-nav__avatar" href="#" aria-label="Your account">
                 <img class="avatar avatar--nav" src="~/images/user/user.png" alt="" />
