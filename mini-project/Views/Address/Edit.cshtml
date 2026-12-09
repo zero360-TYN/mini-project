@@ -1,0 +1,138 @@
+@model AddressFormVM
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.IsNew ? "Add delivery address" : "Edit delivery address";
+    var apiKey = ViewData["GoogleMapsApiKey"] as string;
+    var hasMapKey = !string.IsNullOrWhiteSpace(apiKey)
+        && !string.Equals(apiKey, "YOUR_API_KEY_HERE", StringComparison.Ordinal);
+    var latitude = Model.Latitude.ToString(CultureInfo.InvariantCulture);
+    var longitude = Model.Longitude.ToString(CultureInfo.InvariantCulture);
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/address.css" asp-append-version="true" />
+}
+
+<div class="address-page">
+    <header class="address-page__head">
+        <p class="address-page__eyebrow">Delivery addresses</p>
+        <h1 class="address-page__title">@(Model.IsNew ? "Add a delivery address" : "Edit delivery address")</h1>
+        <p class="address-page__lede">Search the map or tap your exact spot so the rider can find you.</p>
+    </header>
+
+    <form asp-action="Edit" method="post" class="address-form" id="address-form">
+        @Html.AntiForgeryToken()
+        <input asp-for="AddressId" type="hidden" />
+
+        <div asp-validation-summary="ModelOnly" class="address-alert address-alert--error" role="alert"></div>
+
+        <div class="address-form__grid">
+            <section class="address-form__card" aria-labelledby="address-details-heading">
+                <h2 class="address-form__legend" id="address-details-heading">Address details</h2>
+
+                <div class="address-field">
+                    <label asp-for="RecipientName"></label>
+                    <input asp-for="RecipientName" autocomplete="name" placeholder="Who should we ask for?" />
+                    <span asp-validation-for="RecipientName" class="address-field__error"></span>
+                </div>
+
+                <div class="address-field">
+                    <label asp-for="Phone"></label>
+                    <input asp-for="Phone" type="tel" autocomplete="tel" placeholder="e.g. 012-345 6789" />
+                    <span asp-validation-for="Phone" class="address-field__error"></span>
+                </div>
+
+                <div class="address-field">
+                    <label asp-for="AddressLine"></label>
+                    <input asp-for="AddressLine" autocomplete="address-line1" placeholder="Street, building and unit" />
+                    <span asp-validation-for="AddressLine" class="address-field__error"></span>
+                </div>
+
+                <div class="address-form__row">
+                    <div class="address-field">
+                        <label asp-for="Postcode"></label>
+                        <input asp-for="Postcode" inputmode="numeric" autocomplete="postal-code" placeholder="50450" />
+                        <span asp-validation-for="Postcode" class="address-field__error"></span>
+                    </div>
+
+                    <div class="address-field">
+                        <label asp-for="City"></label>
+                        <input asp-for="City" autocomplete="address-level2" placeholder="Kuala Lumpur" />
+                        <span asp-validation-for="City" class="address-field__error"></span>
+                    </div>
+                </div>
+
+                <div class="address-field">
+                    <label asp-for="State"></label>
+                    <input asp-for="State" autocomplete="address-level1" placeholder="Wilayah Persekutuan Kuala Lumpur" />
+                    <span asp-validation-for="State" class="address-field__error"></span>
+                </div>
+
+                <label class="address-check">
+                    <input asp-for="IsDefault" />
+                    <span>
+                        <strong>Use as my default address</strong>
+                        <span class="address-check__hint">New orders start with this address selected.</span>
+                    </span>
+                </label>
+            </section>
+
+            <section class="address-form__card address-form__card--map" aria-labelledby="address-map-heading">
+                <div class="address-map__head">
+                    <div>
+                        <h2 class="address-form__legend" id="address-map-heading">Pin your exact location</h2>
+                        <p class="address-map__hint">Search, drag the pin, or tap the map. The address fields fill in automatically.</p>
+                    </div>
+                </div>
+
+                @if (hasMapKey)
+                {
+                    <div class="address-map__tools">
+                        <label class="screen-reader-text" for="address-map-search">Search for an address</label>
+                        <input id="address-map-search"
+                               class="address-map__search"
+                               type="text"
+                               autocomplete="off"
+                               placeholder="Search a street, building or postcode" />
+                        <button type="button" class="btn btn--ghost" data-use-location>Use my current location</button>
+                    </div>
+
+                    <div id="address-map"
+                         class="address-map"
+                         data-lat="@latitude"
+                         data-lng="@longitude"
+                         data-has-coords="true"></div>
+
+                    <p class="address-map__status" id="address-map-status" role="status" aria-live="polite">
+                        Looking for the map…
+                    </p>
+                }
+                else
+                {
+                    <p class="address-map__fallback">
+                        The map is not configured yet. Add your Google Maps API key to <code>Google:ApiKey</code>
+                        and the address will still be saved with the coordinates you enter.
+                    </p>
+                }
+
+                <input type="hidden" id="address-latitude" name="Latitude" value="@latitude" />
+                <input type="hidden" id="address-longitude" name="Longitude" value="@longitude" />
+                <span asp-validation-for="Latitude" class="address-field__error"></span>
+                <span asp-validation-for="Longitude" class="address-field__error"></span>
+            </section>
+        </div>
+
+        <div class="address-form__actions">
+            <button type="submit" class="btn btn--primary">@(Model.IsNew ? "Save address" : "Save changes")</button>
+            <a class="btn btn--ghost" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section foot {
+    @if (hasMapKey)
+    {
+        <script src="~/js/address-map.js" asp-append-version="true"></script>
+        <script src="https://maps.googleapis.com/maps/api/js?key=@Uri.EscapeDataString(apiKey!)&libraries=places&callback=initAddressMap&loading=async" async defer></script>
+    }
+}

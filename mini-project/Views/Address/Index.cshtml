@@ -1,0 +1,122 @@
+@model AddressListVM
+@{
+    ViewData["Title"] = "Delivery addresses";
+    var returnUrl = Url.Action("Index", "Address");
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/address.css" asp-append-version="true" />
+}
+
+<div class="address-page">
+    <header class="address-page__head address-page__head--split">
+        <div>
+            <p class="address-page__eyebrow">Your account</p>
+            <h1 class="address-page__title">Delivery addresses</h1>
+            <p class="address-page__lede">Save the places you order to, then pick one from the location menu in the top bar.</p>
+        </div>
+        <a class="btn btn--primary" asp-action="Edit">Add new address</a>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="address-alert address-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="address-alert address-alert--error" role="alert">@error</div>
+    }
+
+    @if (Model.TotalCount == 0)
+    {
+        <section class="address-card address-empty">
+            <h2 class="address-card__title">No saved addresses yet</h2>
+            <p>Add your first delivery address so checkout knows where to send your food.</p>
+            <a class="btn btn--primary" asp-action="Edit">Add your first address</a>
+        </section>
+    }
+    else
+    {
+        <section class="address-grid" aria-label="Saved delivery addresses">
+            @foreach (var address in Model.Addresses)
+            {
+                var isCurrent = address.AddressId == Model.SelectedAddressId;
+                <article class="address-card @(isCurrent ? "address-card--current" : null)">
+                    <div class="address-card__head">
+                        <h2 class="address-card__title">@address.RecipientName</h2>
+                        <div class="address-card__tags">
+                            @if (address.IsDefault)
+                            {
+                                <span class="address-tag">Default</span>
+                            }
+                            @if (isCurrent)
+                            {
+                                <span class="address-tag address-tag--current">Delivering here</span>
+                            }
+                        </div>
+                    </div>
+
+                    <p class="address-card__phone">@address.Phone</p>
+
+                    <address class="address-card__address">
+                        @address.AddressLine<br />
+                        @address.Postcode @address.City<br />
+                        @address.State
+                    </address>
+
+                    <div class="address-card__actions">
+                        <a class="btn btn--ghost address-card__action" asp-action="Edit" asp-route-id="@address.AddressId">Edit</a>
+
+                        @if (!isCurrent)
+                        {
+                            <form asp-action="Select" method="post" class="address-card__form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@address.AddressId" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button type="submit" class="btn btn--ghost address-card__action">Deliver here</button>
+                            </form>
+                        }
+
+                        @if (!address.IsDefault)
+                        {
+                            <form asp-action="SetDefault" method="post" class="address-card__form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@address.AddressId" />
+                                <button type="submit" class="btn btn--ghost address-card__action">Make default</button>
+                            </form>
+                        }
+
+                        <form asp-action="Delete"
+                              method="post"
+                              class="address-card__form"
+                              data-confirm="Delete the address for @address.RecipientName?"
+                              data-confirm-button="Delete address">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@address.AddressId" />
+                            <button type="submit" class="btn btn--danger address-card__action">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </section>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="address-pagination" aria-label="Address book pages">
+                @if (Model.HasPrevious)
+                {
+                    <a class="address-pagination__link" asp-action="Index" asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+
+                <span class="address-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNext)
+                {
+                    <a class="address-pagination__link" asp-action="Index" asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>
+

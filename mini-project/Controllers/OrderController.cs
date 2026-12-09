@@ -40,7 +40,7 @@ public class OrderController : Controller
             return Challenge();
         }
 
-        var vm = await _checkout.BuildAsync(userId.Value, ct);
+        var vm = await _checkout.BuildAsync(userId.Value, ct, DeliveryAddressCookie.Read(Request));
 
         return View(vm);
     }
@@ -274,7 +274,7 @@ public class OrderController : Controller
         CheckoutVM submitted,
         CancellationToken ct)
     {
-        var vm = await _checkout.BuildAsync(userId, ct);
+        var vm = await _checkout.BuildAsync(userId, ct, DeliveryAddressCookie.Read(Request));
 
         vm.AddressId = submitted.AddressId;
 
