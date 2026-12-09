@@ -20,6 +20,7 @@
     <!--components-->
     <link rel="stylesheet" href="~/css/components/_button.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/components/_avatar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/_address-picker.css" asp-append-version="true" />
     <!--Import View file/CSS code to header -->
     @RenderSection("head", required: false)
 </head>
@@ -38,8 +39,10 @@
 
     <!--Js Lib-->
     <script src="~/jsLib/jquery.min.js"></script>
+    <script src="~/jsLib/sweetalert2.all.min.js"></script>
     <!--java script-->
     <script src="~/js/app.js" asp-append-version="true"></script>
+    <script src="~/js/address-book.js" asp-append-version="true"></script>
     <!--Import View file code to foot example:js file -->
     @RenderSection("foot", required: false)
 </body>

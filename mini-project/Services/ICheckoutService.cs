@@ -7,7 +7,7 @@ namespace mini_project.Services;
 /// </summary>
 public interface ICheckoutService
 {
-    Task<CheckoutVM> BuildAsync(int userId, CancellationToken ct);
+    Task<CheckoutVM> BuildAsync(int userId, CancellationToken ct, int? preferredAddressId = null);
 
     Task<OrderCheckoutResult> PlaceOrderAsync(
         int userId,

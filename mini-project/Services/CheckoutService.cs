@@ -22,7 +22,7 @@ public sealed class CheckoutService : ICheckoutService
         _db = db;
     }
 
-    public async Task<CheckoutVM> BuildAsync(int userId, CancellationToken ct)
+    public async Task<CheckoutVM> BuildAsync(int userId, CancellationToken ct, int? preferredAddressId = null)
     {
         var cart = await _db.Carts
             .AsNoTracking()
@@ -60,7 +60,16 @@ public sealed class CheckoutService : ICheckoutService
             })
             .ToList() ?? [];
 
-        var defaultAddress = addresses.FirstOrDefault(a => a.IsDefault) ?? addresses.FirstOrDefault();
+        // The navigation location picker remembers its choice in a cookie. Fall
+        // back to the marked default when that address was deleted or belongs
+        // to another user.
+        var preferredAddress = preferredAddressId is int preferredId
+            ? addresses.FirstOrDefault(a => a.AddressId == preferredId)
+            : null;
+
+        var defaultAddress = preferredAddress
+            ?? addresses.FirstOrDefault(a => a.IsDefault)
+            ?? addresses.FirstOrDefault();
 
         return new CheckoutVM
         {

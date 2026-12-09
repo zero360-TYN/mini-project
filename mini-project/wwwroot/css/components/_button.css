@@ -27,4 +27,30 @@
         color: var(--purple-900);
     }
 
+    /*quiet secondary action*/
+    .btn--ghost {
+        background: var(--white-0);
+        border-color: var(--purple-100);
+        color: var(--purple-700);
+    }
+
+    .btn--ghost:hover {
+        background: var(--purple-100);
+        border-color: var(--purple-500);
+        color: var(--purple-900);
+    }
+
+    /*destructive action*/
+    .btn--danger {
+        background: var(--white-0);
+        border-color: var(--yellow-300);
+        color: var(--purple-900);
+    }
+
+    .btn--danger:hover {
+        background: var(--yellow-100);
+        border-color: var(--yellow-400);
+        color: var(--purple-900);
+    }
+
 }
