@@ -1,0 +1,97 @@
+@model ProductDetailVM
+
+@{
+    ViewData["Title"] = Model.ProductName;
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var currentUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/menu.css" asp-append-version="true" />
+}
+
+<div class="menu-page">
+    <nav class="menu-breadcrumb" aria-label="Breadcrumb">
+        <a asp-action="Index">Menu</a>
+        <span aria-hidden="true">/</span>
+        <a asp-action="Index" asp-route-categoryId="@Model.CategoryId">@Model.CategoryName</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">@Model.ProductName</span>
+    </nav>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="menu-alert menu-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="menu-alert menu-alert--error" role="alert">@error</div>
+    }
+
+    <article class="menu-detail">
+        <div class="menu-detail__media">
+            <img class="menu-detail__image"
+                 src="~/images/@Model.ImagePath"
+                 alt=""
+                 asp-append-version="true" />
+        </div>
+
+        <div class="menu-detail__body">
+            <p class="menu-card__category">@Model.CategoryName</p>
+            <h1 class="menu-detail__title">@Model.ProductName</h1>
+
+            @if (!string.IsNullOrWhiteSpace(Model.CategoryDescription))
+            {
+                <p class="menu-detail__category-note">@Model.CategoryDescription</p>
+            }
+
+            <p class="menu-detail__description">@Model.Description</p>
+            <p class="menu-detail__price">RM @Model.Price.ToString("0.00")</p>
+
+            @if (!Model.CanAdd)
+            {
+                <p class="menu-detail__stock menu-detail__stock--out">Sold out. Check back later.</p>
+            }
+            else if (Model.IsLowStock)
+            {
+                <p class="menu-detail__stock">Only @Model.StockQuantity left today.</p>
+            }
+            else
+            {
+                <p class="menu-detail__stock">In stock and ready to cook.</p>
+            }
+
+            @if (Model.CanAdd && isAuthenticated)
+            {
+                <form asp-controller="Cart" asp-action="Add" method="post" class="menu-detail__order">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                    <input type="hidden" name="returnUrl" value="@currentUrl" />
+
+                    <div class="menu-detail__quantity-group">
+                        <label class="menu-detail__quantity-label" for="quantity">Quantity</label>
+                        <input class="menu-detail__quantity"
+                               id="quantity"
+                               type="number"
+                               name="quantity"
+                               value="1"
+                               min="1"
+                               max="@Model.MaxOrderQuantity"
+                               inputmode="numeric" />
+                    </div>
+
+                    <button type="submit" class="btn btn--primary menu-detail__submit">Add to cart</button>
+                </form>
+            }
+            else if (Model.CanAdd)
+            {
+                <a class="btn btn--primary menu-detail__submit"
+                   asp-controller="Account"
+                   asp-action="Login">Log in to order</a>
+            }
+        </div>
+    </article>
+
+    <a class="menu-back" asp-action="Index">&larr; Back to menu</a>
+</div>

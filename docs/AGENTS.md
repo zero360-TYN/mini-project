@@ -71,6 +71,15 @@ dotnet run --project mini-project --launch-profile http
 
 The HTTPS profile uses `https://localhost:7045` and `http://localhost:5200`.
 
+### Fake data for local development
+
+```powershell
+# Fill every business table with fake data
+dotnet run --project mini-project -- --seed --reset
+```
+
+`--seed` runs `DataSeeder` (Bogus) against the local SQLite database and prints a per-table row count plus a demo customer e-mail. `--reset` clears the seeded business tables first; omit it on an empty database. Add `--random-seed 12345` to repeat the generated names and order mix (timestamps are relative to the run). All seeded accounts use the password `Seed@12345`; the admins are `admin@example.com` and `manager@example.com`. Stop any running instance of the app before seeding, because SQLite needs exclusive access to switch journal modes. This is an explicit developer command only: normal application startup never inserts business data.
+
 Database connection (`appsettings.json`):
 
 ```text
@@ -118,6 +127,7 @@ mini-project/                  # the only web project
 ├─ Controllers/                # MVC controllers
 ├─ Models/                     # database entities + DbContext (see 5.1)
 ├─ ViewModels/                 # view models (see 5.2)
+├─ Data/                       # development-only fake-data seeding (Bogus)
 ├─ Views/
 │  ├─ Home/                    # views for HomeController
 │  ├─ Testing/                 # test pages (maps)
@@ -233,6 +243,7 @@ VM rules:
 | Path | Belongs here | Does not belong here |
 | --- | --- | --- |
 | `Controllers/` | Route entry points, parameter validation, data-layer calls, returning views | SQL, complex business logic, HTML |
+| `Data/` | Development seeders and one-off data tooling | Runtime request handling or business logic |
 | `Views/{Controller}/` | Razor views matching the controller | Database queries, `new DbContext` |
 | `Views/Shared/` | Layout, navigation, footer, shared partials | Page-specific business content |
 | `Migrations/` | EF-generated migrations and snapshot | Hand-edited migration logic |
@@ -308,6 +319,7 @@ VM rules:
 - Do not delete and recreate `Migrations/` just to "fix" a local database; existing migrations are shared history.
 - Without user confirmation, do not run `database update`, `drop database`, or any data wipe against a non-local database.
 - Use `HasData` for seed data and include it in a migration. Do not silently insert business data on startup in `Program.cs`.
+- Exception for local development: `dotnet run --project mini-project -- --seed` calls `Data/DataSeeder.cs` to generate disposable fake data on demand. It is opt-in, never runs on startup, and does not replace `HasData` for reference data shipped with a migration.
 
 ---
 
@@ -372,7 +384,7 @@ These are facts about the current codebase, not completed capabilities:
 
 - `Views/Home/Index.cshtml` is still a style-verification page (buttons, purple navigation, background color), not the final home page.
 - `HomeController.Index()` builds a `SampleVM` but calls `return View();`, so the view receives no model. Fix this to `return View(vm);` when touching that page.
-- Most navigation and footer links are `#` placeholders. The cart-count badge shown in the design is not implemented.
+- Most navigation and footer links are `#` placeholders. Home, Menu, Cart and My Order now resolve to real pages; Deals and About still have no page behind them.
 - `wwwroot/css/pages/home.css` is not referenced by the layout or the page yet.
 - `TestingController` sets `ViewBag.apikey` while the view reads `ViewBag.ApiKey`. Dynamic `ViewBag` lookup is case-insensitive, so it works, but new code should standardize on `ViewBag.ApiKey`.
 - `wwwroot/js/app.js` is currently empty.
@@ -381,7 +393,10 @@ These are facts about the current codebase, not completed capabilities:
 - `AppUser` is mapped by convention to the `AppUsers` table (the ERD calls it `USER`). `Address.UserId`, `Cart.UserId`, `Order.UserId`, and `Review.UserId` are real FKs to `AppUsers`.
 - Delete behavior: `ADDRESS`→`AppUsers`, `CART`→`AppUsers`, `PRODUCT`→`CATEGORY`, `CART_ITEM`→`CART`/`PRODUCT`, `ORDER_ITEM`→`ORDERS`, `REVIEW`→`ORDERS`/`PRODUCT`/`AppUsers`, and `ORDERS`→`DELIVERY`→`TRACKING_LOCATION` cascade. `ORDERS`→`AppUsers`/`ADDRESS`, `DELIVERY`→`DRIVER`, `ORDER_ITEM`→`PRODUCT`, and `PAYMENT`→`ORDERS` are `Restrict`, so order, sales, and payment history survive.
 - `ORDERS`↔`DELIVERY` is one-to-one; `ORDERS`→`PAYMENT`, `ORDER_ITEM`, and `REVIEW` are one-to-many.
-- Controllers, services, and views for menu/cart/order/payment/review do not exist yet; only the data layer is in place.
+- `OrderController` implements cart checkout: `/Order/Checkout` (GET/POST), `/Order/History`, `/Order/Details/{id}`, and `POST /Order/Cancel/{id}`. Checkout needs a saved address and a non-empty cart; in one transaction it creates a `Pending` order with `OrderItem` snapshots, a `Pending` payment, decrements stock, and deletes the cart. Totals are always recalculated server-side.
+- `CartController` implements `/Cart` and `POST /Cart/Add|UpdateQuantity|Remove|Clear`. A user has at most one cart; quantities are capped by stock, `CART_ITEM.subtotal` is recalculated from the current product price on every change, and the cart row is deleted when its last line goes. The navigation count comes from the `CartBadge` view component.
+- `MenuController` serves the public menu at `/Menu` (category chips, escaped search, 12 dishes per page) and `/Menu/Details/{id}`. Sold-out dishes are shown but cannot be ordered, low stock is flagged, and only signed-in customers see the add-to-cart form, which posts to `CartController.Add` with a local `returnUrl` back to the current menu page.
+- Controllers, services, and views for the payment gateway and reviews still do not exist; checkout records a `Pending` payment but nothing confirms it yet.
 
 ---
 
