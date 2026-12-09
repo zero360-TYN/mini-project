@@ -384,7 +384,7 @@ These are facts about the current codebase, not completed capabilities:
 
 - `Views/Home/Index.cshtml` is still a style-verification page (buttons, purple navigation, background color), not the final home page.
 - `HomeController.Index()` builds a `SampleVM` but calls `return View();`, so the view receives no model. Fix this to `return View(vm);` when touching that page.
-- Most navigation and footer links are `#` placeholders. The cart-count badge shown in the design is not implemented.
+- Most navigation and footer links are `#` placeholders. Home, Menu, Cart and My Order now resolve to real pages; Deals and About still have no page behind them.
 - `wwwroot/css/pages/home.css` is not referenced by the layout or the page yet.
 - `TestingController` sets `ViewBag.apikey` while the view reads `ViewBag.ApiKey`. Dynamic `ViewBag` lookup is case-insensitive, so it works, but new code should standardize on `ViewBag.ApiKey`.
 - `wwwroot/js/app.js` is currently empty.
@@ -394,7 +394,9 @@ These are facts about the current codebase, not completed capabilities:
 - Delete behavior: `ADDRESS`→`AppUsers`, `CART`→`AppUsers`, `PRODUCT`→`CATEGORY`, `CART_ITEM`→`CART`/`PRODUCT`, `ORDER_ITEM`→`ORDERS`, `REVIEW`→`ORDERS`/`PRODUCT`/`AppUsers`, and `ORDERS`→`DELIVERY`→`TRACKING_LOCATION` cascade. `ORDERS`→`AppUsers`/`ADDRESS`, `DELIVERY`→`DRIVER`, `ORDER_ITEM`→`PRODUCT`, and `PAYMENT`→`ORDERS` are `Restrict`, so order, sales, and payment history survive.
 - `ORDERS`↔`DELIVERY` is one-to-one; `ORDERS`→`PAYMENT`, `ORDER_ITEM`, and `REVIEW` are one-to-many.
 - `OrderController` implements cart checkout: `/Order/Checkout` (GET/POST), `/Order/History`, `/Order/Details/{id}`, and `POST /Order/Cancel/{id}`. Checkout needs a saved address and a non-empty cart; in one transaction it creates a `Pending` order with `OrderItem` snapshots, a `Pending` payment, decrements stock, and deletes the cart. Totals are always recalculated server-side.
-- Controllers, services, and views for menu, cart, payment gateway, and review still do not exist; the order pages read `ORDER_*` and show empty states until the cart module can add items.
+- `CartController` implements `/Cart` and `POST /Cart/Add|UpdateQuantity|Remove|Clear`. A user has at most one cart; quantities are capped by stock, `CART_ITEM.subtotal` is recalculated from the current product price on every change, and the cart row is deleted when its last line goes. The navigation count comes from the `CartBadge` view component.
+- `MenuController` serves the public menu at `/Menu` (category chips, escaped search, 12 dishes per page) and `/Menu/Details/{id}`. Sold-out dishes are shown but cannot be ordered, low stock is flagged, and only signed-in customers see the add-to-cart form, which posts to `CartController.Add` with a local `returnUrl` back to the current menu page.
+- Controllers, services, and views for the payment gateway and reviews still do not exist; checkout records a `Pending` payment but nothing confirms it yet.
 
 ---
 

@@ -48,8 +48,8 @@
 
             <div class="order-checkout__grid">
                 <div class="order-checkout__main">
-                    <fieldset class="order-fieldset">
-                        <legend class="order-fieldset__legend">Delivery address</legend>
+                    <section class="order-fieldset" aria-labelledby="delivery-address-heading">
+                        <h2 class="order-fieldset__legend" id="delivery-address-heading">Delivery address</h2>
 
                         @if (!hasAddresses)
                         {
@@ -59,7 +59,7 @@
                         }
                         else
                         {
-                            <div class="order-options">
+                            <div class="order-options" role="radiogroup" aria-labelledby="delivery-address-heading">
                                 @foreach (var address in Model.Addresses)
                                 {
                                     <label class="order-option">
@@ -84,12 +84,12 @@
                             </div>
                             <span asp-validation-for="AddressId" class="order-field__error"></span>
                         }
-                    </fieldset>
+                    </section>
 
-                    <fieldset class="order-fieldset">
-                        <legend class="order-fieldset__legend">Payment method</legend>
+                    <section class="order-fieldset" aria-labelledby="payment-method-heading">
+                        <h2 class="order-fieldset__legend" id="payment-method-heading">Payment method</h2>
 
-                        <div class="order-options">
+                        <div class="order-options" role="radiogroup" aria-labelledby="payment-method-heading">
                             @foreach (var method in Model.PaymentMethods)
                             {
                                 <label class="order-option">
@@ -106,7 +106,7 @@
                             }
                         </div>
                         <span asp-validation-for="PaymentMethod" class="order-field__error"></span>
-                    </fieldset>
+                    </section>
                 </div>
 
                 <aside class="order-summary" aria-label="Order summary">

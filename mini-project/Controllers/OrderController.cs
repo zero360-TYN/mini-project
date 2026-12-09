@@ -1,9 +1,9 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using mini_project.Constants;
+using mini_project.Extensions;
 
 namespace mini_project.Controllers;
 
@@ -42,7 +42,7 @@ public class OrderController : Controller
     [HttpGet]
     public async Task<IActionResult> Checkout(CancellationToken ct)
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         if (userId is null)
         {
             return Challenge();
@@ -63,7 +63,7 @@ public class OrderController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(CheckoutVM vm, CancellationToken ct)
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         if (userId is null)
         {
             return Challenge();
@@ -154,7 +154,7 @@ public class OrderController : Controller
     [HttpGet]
     public async Task<IActionResult> History(int page = 1, CancellationToken ct = default)
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         if (userId is null)
         {
             return Challenge();
@@ -206,7 +206,7 @@ public class OrderController : Controller
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         if (userId is null)
         {
             return Challenge();
@@ -269,7 +269,7 @@ public class OrderController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, CancellationToken ct)
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         if (userId is null)
         {
             return Challenge();
@@ -389,12 +389,6 @@ public class OrderController : Controller
                 modelState.AddModelError(string.Empty, $"Only {item.Product.StockQuantity} \u00d7 {item.Product.ProductName} left in stock.");
             }
         }
-    }
-
-    private int? GetCurrentUserId()
-    {
-        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.TryParse(value, out var userId) ? userId : null;
     }
 
     private static DateTime ToKualaLumpur(DateTime value)
