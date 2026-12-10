@@ -32,7 +32,13 @@ public class MenuController : Controller
         CancellationToken ct = default)
     {
         var term = search?.Trim();
-        var products = _db.Products.AsNoTracking();
+
+        // Unavailable dishes are delisted: they must not appear in the public
+        // menu, search results or category counts. Sold-out dishes stay visible
+        // with a "Sold out" label until an admin hides them as well.
+        var products = _db.Products
+            .AsNoTracking()
+            .Where(p => p.Availability);
 
         if (categoryId is > 0)
         {
@@ -73,12 +79,13 @@ public class MenuController : Controller
 
         var categories = await _db.Categories
             .AsNoTracking()
+            .Where(c => c.Products.Any(p => p.Availability))
             .OrderBy(c => c.CategoryName)
             .Select(c => new CategoryOptionVM
             {
                 CategoryId = c.CategoryId,
                 CategoryName = c.CategoryName,
-                ProductCount = c.Products.Count,
+                ProductCount = c.Products.Count(p => p.Availability),
             })
             .ToListAsync(ct);
 
@@ -104,7 +111,7 @@ public class MenuController : Controller
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
-        var product = await _db.Products.AsNoTracking().Where(p => p.ProductId == id).Select(p => new ProductDetailVM
+        var product = await _db.Products.AsNoTracking().Where(p => p.ProductId == id && p.Availability).Select(p => new ProductDetailVM
             {
                 ProductId = p.ProductId,
                 ProductName = p.ProductName,

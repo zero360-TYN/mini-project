@@ -12,19 +12,26 @@ public class AdminController : Controller
 {
     private const int OrdersPageSize = 15;
     private const int DriversPageSize = 12;
+    private const int MenuPageSize = 12;
+    private const int CategoriesPageSize = 12;
     private const int ReviewsPageSize = 10;
     private const int MinReviewRating = 1;
     private const int MaxReviewRating = 5;
+    private const long MaxMenuImageBytes = 5 * 1024 * 1024;
+
+    private static readonly string[] AllowedMenuImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 
     private static readonly TimeZoneInfo KualaLumpurTimeZone = ResolveKualaLumpurTimeZone();
 
     private readonly DB _db;
     private readonly IDeliveryService _delivery;
+    private readonly IWebHostEnvironment _environment;
 
-    public AdminController(DB db, IDeliveryService delivery)
+    public AdminController(DB db, IDeliveryService delivery, IWebHostEnvironment environment)
     {
         _db = db;
         _delivery = delivery;
+        _environment = environment;
     }
 
     public IActionResult Index()
@@ -644,6 +651,512 @@ public class AdminController : Controller
     }
 
     // ==============
+    // Menu management
+    // ==============
+    /// <summary>
+    /// Lists every dish with its category, price, stock and storefront state.
+    /// Hiding a dish is done through availability; deleting is only allowed
+    /// while the dish has never appeared on an order, because ORDER_ITEM keeps
+    /// sales history and restricts product deletion.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Menu(
+        int page = 1,
+        int? categoryId = null,
+        string? q = null,
+        CancellationToken ct = default)
+    {
+        var selectedCategoryId = categoryId is > 0 ? categoryId : null;
+        var search = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+
+        if (search?.Length > 100)
+        {
+            search = search[..100];
+        }
+
+        var productsQuery = _db.Products.AsNoTracking();
+
+        if (selectedCategoryId is int category)
+        {
+            productsQuery = productsQuery.Where(product => product.CategoryId == category);
+        }
+
+        if (search is not null)
+        {
+            var term = search.ToLowerInvariant();
+
+            productsQuery = productsQuery.Where(product =>
+                product.ProductName.ToLower().Contains(term)
+                || product.Description.ToLower().Contains(term)
+                || product.Category.CategoryName.ToLower().Contains(term));
+        }
+
+        var totalCount = await productsQuery.CountAsync(ct);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)MenuPageSize);
+        var currentPage = Math.Clamp(page, 1, Math.Max(1, totalPages));
+
+        var items = await productsQuery
+            .OrderBy(product => product.Category.CategoryName)
+            .ThenBy(product => product.ProductName)
+            .Skip((currentPage - 1) * MenuPageSize)
+            .Take(MenuPageSize)
+            .Select(product => new AdminMenuItemVM
+            {
+                ProductId = product.ProductId,
+                ProductName = product.ProductName,
+                Description = product.Description,
+                Price = product.Price,
+                ProductImage = product.ProductImage,
+                StockQuantity = product.StockQuantity,
+                LowStockThreshold = product.LowStockThreshold,
+                Availability = product.Availability,
+                CategoryId = product.CategoryId,
+                CategoryName = product.Category.CategoryName,
+                OrderedItemCount = product.OrderItems.Count,
+                ReviewCount = product.Reviews.Count,
+                CartItemCount = product.CartItems.Count,
+            })
+            .ToListAsync(ct);
+
+        var categories = await LoadCategoryOptionsAsync(ct);
+
+        // Headline numbers ignore the current filters so the toolbar always
+        // answers "how healthy is the menu as a whole?".
+        var totalDishes = await _db.Products.CountAsync(ct);
+        var availableCount = await _db.Products
+            .CountAsync(product => product.Availability && product.StockQuantity > 0, ct);
+        var lowStockCount = await _db.Products
+            .CountAsync(
+                product => product.Availability
+                    && product.StockQuantity > 0
+                    && product.StockQuantity <= product.LowStockThreshold,
+                ct);
+        var soldOutCount = await _db.Products
+            .CountAsync(product => !product.Availability || product.StockQuantity <= 0, ct);
+
+        return View(new AdminMenuListVM
+        {
+            Items = items,
+            Categories = categories,
+            SelectedCategoryId = selectedCategoryId,
+            Search = search,
+            Page = currentPage,
+            PageSize = MenuPageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages,
+            TotalDishes = totalDishes,
+            AvailableCount = availableCount,
+            LowStockCount = lowStockCount,
+            SoldOutCount = soldOutCount,
+        });
+    }
+
+    /// <summary>Loads the add/edit form. A missing id starts a new dish.</summary>
+    [HttpGet]
+    public async Task<IActionResult> MenuItemEdit(int? id, CancellationToken ct)
+    {
+        var categories = await LoadCategoryOptionsAsync(ct);
+
+        if (id is not int productId)
+        {
+            return View(new AdminMenuItemFormVM
+            {
+                Categories = categories,
+                CategoryId = categories.FirstOrDefault()?.CategoryId ?? 0,
+            });
+        }
+
+        var product = await _db.Products
+            .AsNoTracking()
+            .Where(item => item.ProductId == productId)
+            .Select(item => new AdminMenuItemFormVM
+            {
+                ProductId = item.ProductId,
+                ProductName = item.ProductName,
+                CategoryId = item.CategoryId,
+                Description = item.Description,
+                Price = item.Price,
+                StockQuantity = item.StockQuantity,
+                LowStockThreshold = item.LowStockThreshold,
+                ProductImage = item.ProductImage,
+                Availability = item.Availability,
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        product.Categories = categories;
+        return View(product);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MenuItemEdit(AdminMenuItemFormVM vm, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+        {
+            vm.Categories = await LoadCategoryOptionsAsync(ct);
+            return View(vm);
+        }
+
+        var categoryExists = await _db.Categories
+            .AnyAsync(category => category.CategoryId == vm.CategoryId, ct);
+
+        if (!categoryExists)
+        {
+            ModelState.AddModelError(nameof(vm.CategoryId), "Choose an existing category.");
+            vm.Categories = await LoadCategoryOptionsAsync(ct);
+            return View(vm);
+        }
+
+        // Two dishes with the same name in one category would be confusing on
+        // the menu, so reject the duplicate instead of silently accepting it.
+        var nameKey = vm.ProductName.Trim().ToLowerInvariant();
+        var otherNames = await _db.Products
+            .AsNoTracking()
+            .Where(product => product.ProductId != vm.ProductId && product.CategoryId == vm.CategoryId)
+            .Select(product => product.ProductName)
+            .ToListAsync(ct);
+
+        var duplicateName = otherNames.FirstOrDefault(name =>
+            string.Equals(name.Trim().ToLowerInvariant(), nameKey, StringComparison.Ordinal));
+
+        if (duplicateName is not null)
+        {
+            ModelState.AddModelError(
+                nameof(vm.ProductName),
+                "A dish with this name already exists in the selected category.");
+            vm.Categories = await LoadCategoryOptionsAsync(ct);
+            return View(vm);
+        }
+
+        Product product;
+
+        if (vm.ProductId > 0)
+        {
+            var existing = await _db.Products
+                .FirstOrDefaultAsync(item => item.ProductId == vm.ProductId, ct);
+
+            if (existing is null)
+            {
+                return NotFound();
+            }
+
+            product = existing;
+        }
+        else
+        {
+            product = new Product();
+            _db.Products.Add(product);
+        }
+
+        var replacedImage = product.ProductImage;
+        string? newImagePath = null;
+
+        if (vm.ImageFile is { Length: > 0 } imageFile)
+        {
+            var imageError = ValidateMenuImage(imageFile, out var extension);
+
+            if (imageError is null
+                && !await HasValidMenuImageSignatureAsync(imageFile, extension, ct))
+            {
+                imageError = "That file does not look like a JPG, PNG, WebP or GIF image.";
+            }
+
+            if (imageError is not null)
+            {
+                ModelState.AddModelError(nameof(vm.ImageFile), imageError);
+                vm.Categories = await LoadCategoryOptionsAsync(ct);
+                return View(vm);
+            }
+
+            newImagePath = await SaveMenuImageAsync(imageFile, extension, ct);
+        }
+
+        product.ProductName = vm.ProductName.Trim();
+        product.CategoryId = vm.CategoryId;
+        product.Description = vm.Description.Trim();
+        product.Price = vm.Price;
+        product.StockQuantity = vm.StockQuantity;
+        product.LowStockThreshold = vm.LowStockThreshold;
+        product.ProductImage = newImagePath
+            ?? (string.IsNullOrWhiteSpace(product.ProductImage) ? "logo.png" : product.ProductImage);
+        product.Availability = vm.Availability;
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            // Do not leave an orphaned upload behind when the row was not saved.
+            if (newImagePath is not null)
+            {
+                TryDeleteManagedMenuImage(newImagePath);
+            }
+
+            throw;
+        }
+
+        if (newImagePath is not null)
+        {
+            TryDeleteManagedMenuImage(replacedImage);
+        }
+
+        TempData["Success"] = vm.ProductId > 0
+            ? $"{product.ProductName} updated."
+            : $"{product.ProductName} added to the menu.";
+
+        return RedirectToAction(nameof(Menu));
+    }
+
+    /// <summary>
+    /// Deletes a dish only when it has never been ordered, because
+    /// ORDER_ITEM -> PRODUCT is Restrict and sales history must be kept. Dishes
+    /// that were sold can be hidden by turning availability off instead.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteMenuItem(
+        int id,
+        int page = 1,
+        int? categoryId = null,
+        string? q = null,
+        CancellationToken ct = default)
+    {
+        var product = await _db.Products
+            .Include(item => item.OrderItems)
+            .FirstOrDefaultAsync(item => item.ProductId == id, ct);
+
+        if (product is null)
+        {
+            return NotFound();
+        }
+
+        if (product.OrderItems.Count > 0)
+        {
+            var orderCount = product.OrderItems
+                .Select(item => item.OrderId)
+                .Distinct()
+                .Count();
+
+            TempData["Error"] =
+                $"{product.ProductName} appears on {orderCount} order{(orderCount == 1 ? string.Empty : "s")}, "
+                + "so it cannot be deleted. Turn availability off to hide it from the menu instead.";
+
+            return RedirectToAction(nameof(Menu), new { page, categoryId, q });
+        }
+
+        _db.Products.Remove(product);
+        await _db.SaveChangesAsync(ct);
+
+        TryDeleteManagedMenuImage(product.ProductImage);
+
+        TempData["Success"] = $"{product.ProductName} was removed from the menu.";
+        return RedirectToAction(nameof(Menu), new { page, categoryId, q });
+    }
+
+    // ==============
+    // Category management
+    // ==============
+    /// <summary>
+    /// Lists the menu categories with how many dishes each one holds. A
+    /// category can only be deleted while no dish references it, because the
+    /// storefront filter and dish form both depend on it.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Categories(
+        int page = 1,
+        string? q = null,
+        CancellationToken ct = default)
+    {
+        var search = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+
+        if (search?.Length > 100)
+        {
+            search = search[..100];
+        }
+
+        var categoriesQuery = _db.Categories.AsNoTracking();
+
+        if (search is not null)
+        {
+            var term = search.ToLowerInvariant();
+
+            categoriesQuery = categoriesQuery.Where(category =>
+                category.CategoryName.ToLower().Contains(term)
+                || category.Description.ToLower().Contains(term));
+        }
+
+        var totalCount = await categoriesQuery.CountAsync(ct);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)CategoriesPageSize);
+        var currentPage = Math.Clamp(page, 1, Math.Max(1, totalPages));
+
+        var categories = await categoriesQuery
+            .OrderBy(category => category.CategoryName)
+            .ThenBy(category => category.CategoryId)
+            .Skip((currentPage - 1) * CategoriesPageSize)
+            .Take(CategoriesPageSize)
+            .Select(category => new AdminCategoryItemVM
+            {
+                CategoryId = category.CategoryId,
+                CategoryName = category.CategoryName,
+                Description = category.Description,
+                ProductCount = category.Products.Count,
+                AvailableProductCount = category.Products.Count(product =>
+                    product.Availability && product.StockQuantity > 0),
+            })
+            .ToListAsync(ct);
+
+        var totalCategories = await _db.Categories.CountAsync(ct);
+        var emptyCategoryCount = await _db.Categories
+            .CountAsync(category => !category.Products.Any(), ct);
+
+        return View(new AdminCategoryListVM
+        {
+            Categories = categories,
+            Search = search,
+            Page = currentPage,
+            PageSize = CategoriesPageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages,
+            TotalCategories = totalCategories,
+            EmptyCategoryCount = emptyCategoryCount,
+        });
+    }
+
+    /// <summary>Loads the add/edit category form. A missing id starts a new category.</summary>
+    [HttpGet]
+    public async Task<IActionResult> CategoryEdit(int? id, CancellationToken ct)
+    {
+        if (id is not int categoryId)
+        {
+            return View(new AdminCategoryFormVM());
+        }
+
+        var category = await _db.Categories
+            .AsNoTracking()
+            .Where(item => item.CategoryId == categoryId)
+            .Select(item => new AdminCategoryFormVM
+            {
+                CategoryId = item.CategoryId,
+                CategoryName = item.CategoryName,
+                Description = item.Description,
+                ProductCount = item.Products.Count,
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (category is null)
+        {
+            return NotFound();
+        }
+
+        return View(category);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CategoryEdit(AdminCategoryFormVM vm, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(vm);
+        }
+
+        // Category names drive the storefront filter, so reject a duplicate
+        // regardless of casing or surrounding whitespace.
+        var nameKey = vm.CategoryName.Trim().ToLowerInvariant();
+        var otherNames = await _db.Categories
+            .AsNoTracking()
+            .Where(category => category.CategoryId != vm.CategoryId)
+            .Select(category => category.CategoryName)
+            .ToListAsync(ct);
+
+        var duplicateName = otherNames.FirstOrDefault(name =>
+            string.Equals(name.Trim().ToLowerInvariant(), nameKey, StringComparison.Ordinal));
+
+        if (duplicateName is not null)
+        {
+            ModelState.AddModelError(
+                nameof(vm.CategoryName),
+                "A category with this name already exists.");
+            return View(vm);
+        }
+
+        Category category;
+
+        if (vm.CategoryId > 0)
+        {
+            var existing = await _db.Categories
+                .FirstOrDefaultAsync(item => item.CategoryId == vm.CategoryId, ct);
+
+            if (existing is null)
+            {
+                return NotFound();
+            }
+
+            category = existing;
+        }
+        else
+        {
+            category = new Category();
+            _db.Categories.Add(category);
+        }
+
+        category.CategoryName = vm.CategoryName.Trim();
+        category.Description = vm.Description.Trim();
+
+        await _db.SaveChangesAsync(ct);
+
+        TempData["Success"] = vm.CategoryId > 0
+            ? $"{category.CategoryName} updated."
+            : $"{category.CategoryName} added as a category.";
+
+        return RedirectToAction(nameof(Categories));
+    }
+
+    /// <summary>
+    /// Deletes an empty category. PRODUCT -> CATEGORY cascades, so a category
+    /// with dishes must be emptied by moving or deleting those dishes first.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCategory(
+        int id,
+        int page = 1,
+        string? q = null,
+        CancellationToken ct = default)
+    {
+        var category = await _db.Categories
+            .Include(item => item.Products)
+            .FirstOrDefaultAsync(item => item.CategoryId == id, ct);
+
+        if (category is null)
+        {
+            return NotFound();
+        }
+
+        if (category.Products.Count > 0)
+        {
+            TempData["Error"] =
+                $"{category.CategoryName} has {category.Products.Count} "
+                + $"dish{(category.Products.Count == 1 ? string.Empty : "es")}, so it cannot be deleted. "
+                + "Move those dishes to another category first.";
+
+            return RedirectToAction(nameof(Categories), new { page, q });
+        }
+
+        _db.Categories.Remove(category);
+        await _db.SaveChangesAsync(ct);
+
+        TempData["Success"] = $"{category.CategoryName} was removed.";
+        return RedirectToAction(nameof(Categories), new { page, q });
+    }
+
+    // ==============
     // Reviews
     // ==============
     /// <summary>
@@ -777,6 +1290,133 @@ public class AdminController : Controller
     // ==============
     // Helpers
     // ==============
+    /// <summary>
+    /// Checks the upload's extension and size. Returns an error message, or
+    /// null when the file may be stored; <paramref name="extension"/> is the
+    /// normalized extension used for the stored file name.
+    /// </summary>
+    private static string? ValidateMenuImage(IFormFile file, out string extension)
+    {
+        extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+        if (!AllowedMenuImageExtensions.Contains(extension, StringComparer.Ordinal))
+        {
+            return "Choose a JPG, PNG, WebP or GIF image.";
+        }
+
+        if (file.Length > MaxMenuImageBytes)
+        {
+            return "The image is larger than 5 MB. Choose a smaller file.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Reads the first bytes of the upload to confirm it really is an image,
+    /// so renaming an HTML or script file to .png cannot get it stored.
+    /// </summary>
+    private static async Task<bool> HasValidMenuImageSignatureAsync(
+        IFormFile file,
+        string extension,
+        CancellationToken ct)
+    {
+        var header = new byte[12];
+        await using var stream = file.OpenReadStream();
+        var read = await stream.ReadAsync(header.AsMemory(0, header.Length), ct);
+
+        if (read < header.Length)
+        {
+            return false;
+        }
+
+        return extension switch
+        {
+            ".jpg" or ".jpeg" => header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            ".png" => header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47,
+            ".gif" => header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46,
+            ".webp" => header[0] == 0x52
+                && header[1] == 0x49
+                && header[2] == 0x46
+                && header[3] == 0x46
+                && header[8] == 0x57
+                && header[9] == 0x45
+                && header[10] == 0x42
+                && header[11] == 0x50,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Stores an uploaded image under wwwroot/images/menu with a generated
+    /// name and returns the path stored on the product.
+    /// </summary>
+    private async Task<string> SaveMenuImageAsync(
+        IFormFile file,
+        string extension,
+        CancellationToken ct)
+    {
+        var folder = Path.Combine(_environment.WebRootPath, "images", "menu");
+        Directory.CreateDirectory(folder);
+
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var fullPath = Path.Combine(folder, fileName);
+
+        await using var stream = new FileStream(fullPath, FileMode.CreateNew);
+        await file.CopyToAsync(stream, ct);
+
+        return $"menu/{fileName}";
+    }
+
+    /// <summary>
+    /// Best-effort removal of an uploaded image. Only files in images/menu are
+    /// touched, so seeded images and shared assets such as logo.png stay put.
+    /// </summary>
+    private void TryDeleteManagedMenuImage(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+        {
+            return;
+        }
+
+        var normalized = relativePath.Replace('\\', '/').TrimStart('/');
+
+        if (!normalized.StartsWith("menu/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var imageRoot = Path.GetFullPath(Path.Combine(_environment.WebRootPath, "images"));
+        var candidate = Path.GetFullPath(Path.Combine(imageRoot, normalized));
+
+        if (!candidate.StartsWith(
+                imageRoot + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (System.IO.File.Exists(candidate))
+        {
+            System.IO.File.Delete(candidate);
+        }
+    }
+
+    /// <summary>Category choices for the menu form and filter bar.</summary>
+    private async Task<IReadOnlyList<CategoryOptionVM>> LoadCategoryOptionsAsync(CancellationToken ct)
+    {
+        return await _db.Categories
+            .AsNoTracking()
+            .OrderBy(category => category.CategoryName)
+            .Select(category => new CategoryOptionVM
+            {
+                CategoryId = category.CategoryId,
+                CategoryName = category.CategoryName,
+                ProductCount = category.Products.Count,
+            })
+            .ToListAsync(ct);
+    }
+
     /// <summary>True when the order page's JavaScript submitted the form.</summary>
     private bool IsAjaxRequest =>
         string.Equals(
