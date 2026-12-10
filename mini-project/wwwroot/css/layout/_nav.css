@@ -1,0 +1,249 @@
+@layer layout {
+    /* =========================================================
+       Shared navigation
+       Reference: docs/ui/nav.png
+       ========================================================= */
+    .app-nav {
+        position: relative;
+        z-index: 20;
+        background: var(--purple-900);
+        color: var(--text-inverse);
+    }
+
+    .app-nav__inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 40px;
+        height: var(--nav-height);
+    }
+
+    .app-nav__left {
+        display: flex;
+        align-items: center;
+        gap: 38px;
+        min-width: 0;
+    }
+
+    /* ----- brand ----- */
+    .app-nav__brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 37px;
+        flex-shrink: 0;
+        color: var(--white-0);
+    }
+
+    .app-nav__brand:hover {
+        color: var(--white-0);
+    }
+
+    .app-nav__logo-tile {
+        display: block;
+        flex-shrink: 0;
+        width: 56px;
+        height: 56px;
+        padding: 4px;
+        border-radius: var(--radius-lg);
+        background: var(--white-0);
+    }
+
+    .app-nav__logo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .app-nav__brand-name {
+        color: inherit;
+        font-size: 27px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+
+    /* ----- primary links ----- */
+    .app-nav__links {
+        display: flex;
+        align-items: center;
+        gap: 35px;
+    }
+
+    .app-nav__link {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 0 8px;
+        border-bottom: 2px solid transparent;
+        color: var(--lavender-300);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 20px;
+        white-space: nowrap;
+        transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .app-nav__link:hover {
+        color: var(--yellow-400);
+    }
+
+    .app-nav__link--active {
+        border-bottom-color: var(--yellow-400);
+        color: var(--yellow-400);
+    }
+
+    /* ----- right side ----- */
+    .app-nav__right {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        flex-shrink: 0;
+    }
+
+    .app-nav__item {
+        color: var(--lavender-300);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+        transition: color 0.2s ease;
+    }
+
+    .app-nav__item:hover {
+        color: var(--yellow-400);
+    }
+
+    .app-nav__cart {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--lavender-300);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+        transition: color 0.2s ease;
+    }
+
+    .app-nav__cart:hover {
+        color: var(--yellow-400);
+    }
+
+    .cart-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--yellow-400);
+        color: var(--purple-900);
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .app-nav__avatar {
+        display: inline-flex;
+        flex-shrink: 0;
+        border-radius: 50%;
+    }
+
+    /* ----- delivery location selector ----- */
+    .location-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 58px;
+        padding: 0 11px 0 18px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--purple-800);
+        color: var(--white-0);
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+    .location-pill:hover {
+        background: #4c2b98;
+    }
+
+    .location-pill__icon {
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        color: var(--yellow-400);
+    }
+
+    .location-pill__text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+        min-width: 0;
+    }
+
+    .location-pill__label {
+        color: var(--lavender-400);
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 16px;
+    }
+
+    .location-pill__value {
+        color: var(--white-0);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 21px;
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+
+    .location-pill__chevron {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+        margin-left: 8px;
+        color: var(--lavender-400);
+    }
+
+    /* =========================================================
+       Responsive
+       ========================================================= */
+    @media (max-width: 1320px) {
+        .app-nav__inner,
+        .app-nav__left {
+            gap: 28px;
+        }
+
+        .app-nav__brand {
+            gap: 24px;
+        }
+
+        .app-nav__links {
+            gap: 28px;
+        }
+
+        .app-nav__right {
+            gap: 22px;
+        }
+
+        /* compact selector keeps the address visible on laptops */
+        .location-pill {
+            padding: 0 16px;
+        }
+
+        .location-pill .location-pill__label,
+        .location-pill .location-pill__chevron {
+            display: none;
+        }
+    }
+
+    @media (max-width: 1300px) {
+        .app-nav__item--my-order {
+            display: none;
+        }
+    }
+}

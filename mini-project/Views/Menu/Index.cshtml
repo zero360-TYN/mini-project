@@ -1,0 +1,160 @@
+@model MenuVM
+
+@{
+    ViewData["Title"] = "Menu";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var currentUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/menu.css" asp-append-version="true" />
+}
+
+<div class="menu-page">
+    <header class="menu-page__head">
+        <p class="menu-page__eyebrow">Kitchen in Jalan Ampang</p>
+        <h1 class="menu-page__title">Our menu</h1>
+        <p class="menu-page__lede">Malaysian favourites, wok-fried to order and delivered across Kuala Lumpur.</p>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="menu-alert menu-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="menu-alert menu-alert--error" role="alert">@error</div>
+    }
+
+    <section class="menu-toolbar" aria-label="Filter the menu">
+        <div class="menu-chips">
+            <a class="menu-chip @(Model.SelectedCategoryId is null ? "menu-chip--active" : null)"
+               asp-action="Index"
+               asp-route-search="@Model.Search">All</a>
+
+            @foreach (var category in Model.Categories)
+            {
+                <a class="menu-chip @(Model.SelectedCategoryId == category.CategoryId ? "menu-chip--active" : null)"
+                   asp-action="Index"
+                   asp-route-categoryId="@category.CategoryId"
+                   asp-route-search="@Model.Search">
+                    @category.CategoryName
+                    <span class="menu-chip__count">@category.ProductCount</span>
+                </a>
+            }
+        </div>
+
+        <form class="menu-search" asp-action="Index" method="get" role="search">
+            @if (Model.SelectedCategoryId is not null)
+            {
+                <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" />
+            }
+
+            <input class="menu-search__input"
+                   type="search"
+                   name="search"
+                   value="@Model.Search"
+                   placeholder="Search dishes"
+                   aria-label="Search dishes" />
+            <button class="btn" type="submit">Search</button>
+        </form>
+    </section>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="menu-card menu-empty">
+            <h2 class="menu-card__title">Nothing matches that yet</h2>
+            <p>Try a different dish name, or clear the filters to see the whole menu.</p>
+            <a class="btn btn--primary" asp-action="Index">Show all dishes</a>
+        </section>
+    }
+    else
+    {
+        <p class="menu-page__count">
+            @Model.TotalCount dish@(Model.TotalCount == 1 ? string.Empty : "es")
+            @if (Model.SelectedCategoryId is not null || !string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <span>&middot; filtered</span>
+            }
+        </p>
+
+        <div class="menu-grid">
+            @foreach (var item in Model.Items)
+            {
+                <article class="menu-card">
+                    <div class="menu-card__media">
+                        <img class="menu-card__image"
+                             src="~/images/@item.ImagePath"
+                             alt=""
+                             loading="lazy"
+                             asp-append-version="true" />
+                    </div>
+
+                    <div class="menu-card__body">
+                        <p class="menu-card__category">@item.CategoryName</p>
+                        <h2 class="menu-card__name">
+                            <a asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a>
+                        </h2>
+                        <p class="menu-card__description">@item.Description</p>
+
+                        @if (item.IsLowStock)
+                        {
+                            <p class="menu-card__stock">Only @item.StockQuantity left</p>
+                        }
+
+                        <div class="menu-card__footer">
+                            <span class="menu-card__price">RM @item.Price.ToString("0.00")</span>
+
+                            @if (!item.CanAdd)
+                            {
+                                <span class="menu-card__sold-out">Sold out</span>
+                            }
+                            else if (isAuthenticated)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post" class="menu-card__add">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <input type="hidden" name="quantity" value="1" />
+                                    <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                    <button type="submit" class="btn btn--primary">Add to cart</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a class="btn btn--primary"
+                                   asp-controller="Account"
+                                   asp-action="Login">Log in to order</a>
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="menu-pagination" aria-label="Menu pages">
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="btn"
+                       asp-action="Index"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-search="@Model.Search">Previous</a>
+                }
+
+                <span class="menu-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn"
+                       asp-action="Index"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-search="@Model.Search">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>

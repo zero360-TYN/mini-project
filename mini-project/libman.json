@@ -8,6 +8,12 @@
       "files": [
         "jquery.min.js"
       ]
+    },
+    {
+      "library": "sweetalert2@11.26.26",
+      "files": [
+        "sweetalert2.all.min.js"
+      ]
     }
   ]
 }

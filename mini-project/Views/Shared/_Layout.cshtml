@@ -1,67 +1,49 @@
-﻿<!DOCTYPE html>
+@{
+    var pageTitle = Convert.ToString(ViewBag.Title);
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) || string.Equals(pageTitle, "title", StringComparison.OrdinalIgnoreCase)
+        ? "Honkai Star food"
+        : $"{pageTitle} \u00b7 Honkai Star food";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title</title>
-
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
+    <title>@fullTitle</title>
+    <link rel="shortcut icon" href="~/images/logo.png" />
     <!--CSS-->
-    <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
-    <!--Import View file code to header -->
+    <link rel="stylesheet" href="~/css/settings/_variables.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/base/_reset.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout/_layout.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout/_nav.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout/_footer.css" asp-append-version="true">
+    <!--components-->
+    <link rel="stylesheet" href="~/css/components/_button.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/components/_avatar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/_address-picker.css" asp-append-version="true" />
+    <!--Import View file/CSS code to header -->
     @RenderSection("head", required: false)
 </head>
 <body>
-    <header>
-        <nav>
-            <a asp-controller="Home" asp-action="Index">
-                Home
-            </a>
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
-            @if (User.Identity != null && User.Identity.IsAuthenticated)
-            {
-                <span>Welcome, @User.Identity.Name!</span>
+    <partial name="_Navigation" />
 
-                <form 
-                    asp-controller="Account"
-                    asp-action="Logout"
-                    method="post"
-                    style="display:inline;">
-
-                    @Html.AntiForgeryToken()
-
-                    <button type="submit">
-                        Logout
-                    </button>
-                </form>
-            }
-            else
-            {
-                <a asp-controller="Account" asp-action="Register">
-                    Register
-                </a>
-
-                <a asp-controller="Account" asp-action="Login">
-                    Login
-                </a>
-            }
-        </nav>
-    </header>
-
-    <main>
-        <h1>@ViewBag.Title</h1>
-        @RenderBody()
+    <main class="page-main" id="main-content" tabindex="-1">
+        <div class="container">
+            @RenderBody()
+        </div>
     </main>
 
-    <footer>
-        Copyrighted &copy; @DateTime.Today.Year
-    </footer>
+    <partial name="_Footer" />
+
     <!--Js Lib-->
     <script src="~/jsLib/jquery.min.js"></script>
+    <script src="~/jsLib/sweetalert2.all.min.js"></script>
     <!--java script-->
     <script src="~/js/app.js" asp-append-version="true"></script>
+    <script src="~/js/address-book.js" asp-append-version="true"></script>
     <!--Import View file code to foot example:js file -->
     @RenderSection("foot", required: false)
 </body>
-@await RenderSectionAsync("Scripts", required: false)
 </html>
