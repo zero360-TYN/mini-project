@@ -1,0 +1,42 @@
+@model AdminOrderListVM
+
+@{
+    ViewData["Title"] = "Manage orders";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Admin</p>
+            <h1 class="order-page__title">Manage orders</h1>
+            <p class="order-page__lede">
+                Orders that still need attention: update the kitchen status, assign a driver
+                once an order is ready for pickup, and record cash payments. Setting an order
+                to Out for delivery completes it immediately in this assignment demo. Paid and
+                delivered orders, plus cancelled orders, are hidden from this work queue.
+            </p>
+        </div>
+        <div class="admin-page__actions">
+            <span class="admin-page__count" id="admin-orders-count">
+                @Model.TotalCount active order@(Model.TotalCount == 1 ? string.Empty : "s")
+            </span>
+            <a class="btn btn--ghost" asp-controller="Admin" asp-action="OrderHistory">Order history</a>
+            <a class="btn btn--ghost" asp-controller="Admin" asp-action="Drivers">Manage drivers</a>
+        </div>
+    </header>
+
+    <div id="admin-orders-region"
+         data-page="@Model.Page"
+         data-refresh-url="@Url.Action("Orders", "Admin")">
+        <partial name="_Orders" model="Model" />
+    </div>
+</div>
+
+@section foot {
+    <script src="~/js/admin-orders.js" asp-append-version="true"></script>
+}

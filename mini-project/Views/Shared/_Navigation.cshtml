@@ -7,6 +7,9 @@
         var menuActive = string.Equals(currentController, "Menu", StringComparison.OrdinalIgnoreCase)
             ? "app-nav__link--active"
             : null;
+        var orderActive = string.Equals(currentController, "Order", StringComparison.OrdinalIgnoreCase)
+            ? "app-nav__item--active"
+            : null;
     }
     <div class="container-wide app-nav__inner">
         <div class="app-nav__left">
@@ -33,7 +36,7 @@
                 @await Component.InvokeAsync("CartBadge")
             </a>
 
-            <a class="app-nav__item app-nav__item--my-order" asp-controller="Order" asp-action="History">My Order</a>
+            <a class="app-nav__item app-nav__item--my-order @orderActive" asp-controller="Order" asp-action="Index">My Orders</a>
 
             <a class="app-nav__avatar" href="#" aria-label="Your account">
                 <img class="avatar avatar--nav" src="~/images/user/user.png" alt="" />

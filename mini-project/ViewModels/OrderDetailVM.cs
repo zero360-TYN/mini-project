@@ -37,6 +37,22 @@ public class OrderDetailVM
 
     public string? TransactionId { get; set; }
 
+    /// <summary>Null until a delivery has been created for the order.</summary>
+    public string? DeliveryStatus { get; set; }
+
+    public string? DriverName { get; set; }
+
+    public string? DriverPhone { get; set; }
+
+    public string? VehicleNumber { get; set; }
+
+    /// <summary>Asia/Kuala_Lumpur time, or null before the rider collects the order.</summary>
+    public DateTime? PickupTime { get; set; }
+
+    public bool IsAwaitingDriver =>
+        string.Equals(OrderStatus, OrderStatuses.ReadyForPickup, StringComparison.Ordinal)
+        && DeliveryStatus is null;
+
     public bool CanCancel { get; set; }
 
     /// <summary>
@@ -49,6 +65,11 @@ public class OrderDetailVM
         && !string.Equals(OrderStatus, OrderStatuses.Cancelled, StringComparison.Ordinal);
 
     public string StatusLabel => OrderStatuses.GetLabel(OrderStatus);
+
+    public bool HasDelivery => DeliveryStatus is not null;
+
+    public string? DeliveryStatusLabel =>
+        DeliveryStatus is null ? null : DeliveryStatuses.GetLabel(DeliveryStatus);
 
     public string? PaymentMethodLabel => PaymentMethod is null ? null : PaymentMethods.GetLabel(PaymentMethod);
 

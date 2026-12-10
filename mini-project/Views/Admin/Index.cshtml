@@ -1,6 +1,22 @@
-﻿@{
+@{
     ViewBag.Title = "Admin Dashboard";
 }
 
-<h2>Welcome to the Admin Dashboard</h2>
-<p>You have successfully accessed the admin area.</p>
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    <header class="order-page__head">
+        <p class="order-page__eyebrow">Admin</p>
+        <h1 class="order-page__title">Admin dashboard</h1>
+        <p class="order-page__lede">Keep the kitchen queue moving and the delivery fleet ready.</p>
+    </header>
+
+    <div class="admin-page__actions">
+        <a class="btn btn--primary" asp-controller="Admin" asp-action="Orders">Manage orders</a>
+        <a class="btn btn--ghost" asp-controller="Admin" asp-action="OrderHistory">Order history</a>
+        <a class="btn btn--ghost" asp-controller="Admin" asp-action="Drivers">Manage drivers</a>
+    </div>
+</div>

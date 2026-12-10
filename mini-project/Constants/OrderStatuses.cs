@@ -14,6 +14,18 @@ public static class OrderStatuses
     public const string Delivered = "Delivered";
     public const string Cancelled = "Cancelled";
 
+    /// <summary>Every stored order status, in the order the kitchen moves through them.</summary>
+    public static readonly IReadOnlyList<string> All =
+    [
+        Pending,
+        Confirmed,
+        Preparing,
+        ReadyForPickup,
+        OutForDelivery,
+        Delivered,
+        Cancelled,
+    ];
+
     private static readonly IReadOnlyDictionary<string, string> Labels =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

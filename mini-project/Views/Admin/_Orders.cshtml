@@ -1,0 +1,215 @@
+@model AdminOrderListVM
+
+<div class="admin-orders-region__content"
+     data-page="@Model.Page"
+     data-total-count="@Model.TotalCount">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            <h2 class="order-card__title">All caught up</h2>
+            <p>No orders are waiting for the kitchen or a driver right now.</p>
+        </section>
+    }
+    else
+    {
+        <ul class="admin-orders">
+            @foreach (var order in Model.Orders)
+            {
+                <li id="order-@order.OrderId">
+                    <section class="order-card admin-order">
+                        <div class="admin-order__head">
+                            <div class="admin-order__identity">
+                                <span class="admin-order__id">Order #@order.OrderId</span>
+                                <span class="admin-order__date">
+                                    @order.OrderDate.ToString("d MMM yyyy, h:mm tt")
+                                    &middot; @order.CustomerName
+                                    &middot; @order.CustomerEmail
+                                </span>
+                            </div>
+                            <span class="order-status order-status--@order.StatusTone">@order.OrderStatusLabel</span>
+                        </div>
+
+                        <dl class="admin-order__meta">
+                            <div class="admin-order__meta-row">
+                                <dt>Total</dt>
+                                <dd>RM @order.TotalAmount.ToString("0.00")</dd>
+                            </div>
+                            <div class="admin-order__meta-row">
+                                <dt>Payment method</dt>
+                                <dd>@(order.PaymentMethodLabel ?? "No payment record")</dd>
+                            </div>
+                            <div class="admin-order__meta-row">
+                                <dt>Payment status</dt>
+                                <dd>@(order.PaymentStatusLabel ?? "—")</dd>
+                            </div>
+                            @if (order.PaymentDate is not null)
+                            {
+                                <div class="admin-order__meta-row">
+                                    <dt>Paid on</dt>
+                                    <dd>@order.PaymentDate.Value.ToString("d MMM yyyy, h:mm tt")</dd>
+                                </div>
+                            }
+                        </dl>
+
+                        <div class="admin-order__delivery">
+                            <div class="admin-order__delivery-head">
+                                <h3 class="admin-order__section-title">Delivery</h3>
+                                @if (order.HasDelivery)
+                                {
+                                    <span class="order-status order-status--@order.DeliveryTone">@order.DeliveryStatusLabel</span>
+                                }
+                            </div>
+
+                            @if (order.HasDelivery)
+                            {
+                                <dl class="admin-order__meta admin-order__meta--delivery">
+                                    <div class="admin-order__meta-row">
+                                        <dt>Driver</dt>
+                                        <dd>@order.DriverName</dd>
+                                    </div>
+                                    <div class="admin-order__meta-row">
+                                        <dt>Phone</dt>
+                                        <dd>@order.DriverPhone</dd>
+                                    </div>
+                                    <div class="admin-order__meta-row">
+                                        <dt>Vehicle</dt>
+                                        <dd>@order.VehicleNumber</dd>
+                                    </div>
+                                    @if (order.PickupTime is not null)
+                                    {
+                                        <div class="admin-order__meta-row">
+                                            <dt>Picked up</dt>
+                                            <dd>@order.PickupTime.Value.ToString("d MMM yyyy, h:mm tt")</dd>
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                            else if (order.NeedsDriverAssignment)
+                            {
+                                @if (Model.HasAvailableDrivers)
+                                {
+                                    <form class="admin-order__form"
+                                          method="post"
+                                          asp-controller="Admin"
+                                          asp-action="AssignDriver"
+                                          data-ajax-form>
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@order.OrderId" />
+                                        <input type="hidden" name="page" value="@Model.Page" />
+
+                                        <div class="admin-order__field">
+                                            <label for="driver-@order.OrderId">Assign driver</label>
+                                            <select id="driver-@order.OrderId" name="driverId" required>
+                                                @foreach (var driver in Model.DriverOptions)
+                                                {
+                                                    <option value="@driver.DriverId"
+                                                            disabled="@(!driver.IsAvailable ? "disabled" : null)">
+                                                        @driver.Label
+                                                    </option>
+                                                }
+                                            </select>
+                                        </div>
+
+                                        <button type="submit" class="btn btn--primary">Assign driver</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <p class="admin-order__hint">
+                                        No drivers are available right now. Complete another delivery
+                                        to free a driver, then refresh this page.
+                                    </p>
+                                }
+                            }
+                            else
+                            {
+                                <p class="admin-order__hint">@order.DeliveryHint</p>
+                            }
+                        </div>
+
+                        <form class="admin-order__form"
+                              method="post"
+                              asp-controller="Admin"
+                              asp-action="UpdateStatus"
+                              data-ajax-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@order.OrderId" />
+                            <input type="hidden" name="page" value="@Model.Page" />
+
+                            <div class="admin-order__field">
+                                <label for="order-status-@order.OrderId">Order status</label>
+                                <select id="order-status-@order.OrderId" name="orderStatus">
+                                    @foreach (var option in Model.OrderStatusOptions)
+                                    {
+                                        <option value="@option.Value"
+                                                selected="@(string.Equals(option.Value, order.OrderStatus, StringComparison.Ordinal))">
+                                            @option.Label
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            @if (order.CanEditPayment)
+                            {
+                                <div class="admin-order__field">
+                                    <label for="payment-status-@order.OrderId">Payment status</label>
+                                    <select id="payment-status-@order.OrderId" name="paymentStatus">
+                                        @foreach (var option in Model.PaymentStatusOptions)
+                                        {
+                                            <option value="@option.Value"
+                                                    selected="@(string.Equals(option.Value, order.PaymentStatus, StringComparison.Ordinal))">
+                                                @option.Label
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            else
+                            {
+                                <input type="hidden" name="paymentStatus" value="@order.PaymentStatus" />
+                                <p class="admin-order__hint">
+                                    Card payments are managed by Stripe and cannot be changed here.
+                                </p>
+                            }
+
+                            <button type="submit" class="btn btn--primary">Save changes</button>
+                        </form>
+                    </section>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Order pages">
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="btn"
+                       asp-controller="Admin"
+                       asp-action="Orders"
+                       asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn"
+                       asp-controller="Admin"
+                       asp-action="Orders"
+                       asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>

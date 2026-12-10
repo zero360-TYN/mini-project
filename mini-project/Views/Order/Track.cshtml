@@ -1,0 +1,187 @@
+@model DeliveryTrackingVM
+@using System.Globalization
+
+@{
+    ViewData["Title"] = $"Track order #{Model.OrderId}";
+
+    var apiKey = ViewData["GoogleMapsApiKey"] as string;
+    var hasMapKey = !string.IsNullOrWhiteSpace(apiKey)
+        && !string.Equals(apiKey, "YOUR_API_KEY_HERE", StringComparison.Ordinal);
+
+    var routePointsJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.RoutePoints.Select(point => new
+        {
+            lat = point.Latitude,
+            lng = point.Longitude,
+        }));
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/tracking.css" asp-append-version="true" />
+}
+
+<div class="order-page tracking-page">
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Live tracking</p>
+            <h1 class="order-page__title">Order #@Model.OrderId</h1>
+            <p class="order-page__lede">
+                Follow the rider from the kitchen to your delivery address.
+                This is a simulated route for the assignment demo.
+            </p>
+        </div>
+        <span class="order-status">@Model.StatusLabel</span>
+    </header>
+
+    <div class="tracking-grid">
+        <section class="order-card tracking-card" aria-labelledby="tracking-map-heading">
+            <div class="tracking-card__head">
+                <h2 class="order-card__title" id="tracking-map-heading">Rider route</h2>
+                @if (Model.DeliveryStatusLabel is not null)
+                {
+                    <span class="order-status">@Model.DeliveryStatusLabel</span>
+                }
+            </div>
+
+            @if (hasMapKey)
+            {
+                <div id="delivery-map"
+                     class="tracking-map"
+                     data-restaurant-lat="@Model.RestaurantLatitude.ToString(CultureInfo.InvariantCulture)"
+                     data-restaurant-lng="@Model.RestaurantLongitude.ToString(CultureInfo.InvariantCulture)"
+                     data-destination-lat="@Model.DestinationLatitude.ToString(CultureInfo.InvariantCulture)"
+                     data-destination-lng="@Model.DestinationLongitude.ToString(CultureInfo.InvariantCulture)"
+                     data-has-destination="@(Model.HasDestinationCoordinates ? "true" : "false")"
+                     data-can-animate="@(Model.CanAnimate ? "true" : "false")"
+                     data-is-delivered="@(Model.IsDelivered ? "true" : "false")"
+                     data-state-url="@Url.Action("TrackingState", "Order", new { id = Model.OrderId })"
+                     data-order-status="@Model.OrderStatus"
+                     data-delivery-status="@(Model.DeliveryStatus ?? string.Empty)"
+                     data-driver-name="@(Model.DriverName ?? string.Empty)"></div>
+
+                <div class="tracking-legend" aria-label="Map legend">
+                    <span class="tracking-legend__item">
+                        <span class="tracking-legend__dot tracking-legend__dot--kitchen"></span>Kitchen
+                    </span>
+                    <span class="tracking-legend__item">
+                        <span class="tracking-legend__dot tracking-legend__dot--destination"></span>Delivery address
+                    </span>
+                    <span class="tracking-legend__item">
+                        <span class="tracking-legend__dot tracking-legend__dot--rider"></span>Rider
+                    </span>
+                </div>
+
+                <div class="tracking-progress">
+                    <div class="tracking-progress__meta">
+                        <span id="tracking-status" role="status" aria-live="polite">
+                            @(Model.IsDelivered
+                                ? "Delivered. Thanks for ordering!"
+                                : Model.CanAnimate
+                                    ? "Rider is on the way."
+                                    : Model.IsAwaitingDriver
+                                        ? "Waiting for the restaurant to assign a rider."
+                                        : "No rider is assigned to this order yet.")
+                        </span>
+                        <span id="tracking-percent">@(Model.IsDelivered ? "100%" : "0%")</span>
+                    </div>
+
+                    <div class="tracking-progress__bar"
+                         role="progressbar"
+                         aria-label="Delivery progress"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-valuenow="@(Model.IsDelivered ? 100 : 0)">
+                        <span id="tracking-progress-fill" style="width:@(Model.IsDelivered ? "100%" : "0%")"></span>
+                    </div>
+
+                    <div class="tracking-progress__meta tracking-progress__meta--muted">
+                        <span id="tracking-eta">@(Model.IsDelivered ? "Arrived at the delivery address." : "Demo route animation")</span>
+                        <span>Kitchen → your address</span>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p class="tracking-map__fallback">
+                    The live map is not configured. Add a Google Maps API key to
+                    <code>Google:ApiKey</code> or user-secrets to show the rider route.
+                </p>
+            }
+        </section>
+
+        <aside class="order-detail__aside">
+            <section class="order-card">
+                <h2 class="order-card__title">Your rider</h2>
+
+                @if (Model.HasDelivery)
+                {
+                    <dl class="order-meta">
+                        <div class="order-meta__row">
+                            <dt>Rider</dt>
+                            <dd>@(Model.DriverName ?? "—")</dd>
+                        </div>
+                        <div class="order-meta__row">
+                            <dt>Phone</dt>
+                            <dd>
+                                @if (!string.IsNullOrWhiteSpace(Model.DriverPhone))
+                                {
+                                    <a href="tel:@Model.DriverPhone">@Model.DriverPhone</a>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </dd>
+                        </div>
+                        <div class="order-meta__row">
+                            <dt>Vehicle</dt>
+                            <dd>@(Model.VehicleNumber ?? "—")</dd>
+                        </div>
+                        <div class="order-meta__row">
+                            <dt>Delivery</dt>
+                            <dd>@(Model.DeliveryStatusLabel ?? "—")</dd>
+                        </div>
+                    </dl>
+                }
+                else
+                {
+                    <p class="order-fieldset__empty">
+                        The restaurant will assign a rider for this order and the route
+                        will appear here once they are on the way.
+                    </p>
+                }
+            </section>
+
+            <section class="order-card">
+                <h2 class="order-card__title">Delivering to</h2>
+                <address class="order-address">
+                    <span class="order-address__name">@Model.RecipientName</span>
+                    <span>@Model.Phone</span>
+                    <span>@Model.AddressLine</span>
+                    <span>@Model.Postcode @Model.City, @Model.State</span>
+                </address>
+            </section>
+
+            <section class="order-card">
+                <h2 class="order-card__title">Order status</h2>
+                <p class="order-fieldset__empty">@Model.StatusLabel</p>
+                <a class="btn btn--ghost" asp-controller="Order" asp-action="Details" asp-route-id="@Model.OrderId">
+                    View order details
+                </a>
+            </section>
+        </aside>
+    </div>
+
+    <script type="application/json" id="delivery-route-points">@Html.Raw(routePointsJson)</script>
+
+    <a class="order-page__back" asp-controller="Order" asp-action="Index">&larr; Back to my orders</a>
+</div>
+
+@section foot {
+    @if (hasMapKey)
+    {
+        <script src="~/js/delivery-tracking.js" asp-append-version="true"></script>
+        <script src="https://maps.googleapis.com/maps/api/js?key=@Uri.EscapeDataString(apiKey!)&libraries=geometry&callback=initDeliveryTracking&loading=async" async defer></script>
+    }
+}

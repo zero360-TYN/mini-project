@@ -7,6 +7,14 @@ public static class PaymentStatuses
     public const string Successful = "Successful";
     public const string Cancelled = "Cancelled";
 
+    /// <summary>Every stored payment status.</summary>
+    public static readonly IReadOnlyList<string> All =
+    [
+        Pending,
+        Successful,
+        Cancelled,
+    ];
+
     private static readonly IReadOnlyDictionary<string, string> Labels =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

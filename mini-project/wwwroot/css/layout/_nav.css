@@ -113,6 +113,10 @@
         color: var(--yellow-400);
     }
 
+    .app-nav__item--active {
+        color: var(--yellow-400);
+    }
+
     .app-nav__cart {
         display: inline-flex;
         align-items: center;

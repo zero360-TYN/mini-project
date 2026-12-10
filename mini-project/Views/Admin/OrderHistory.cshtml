@@ -1,0 +1,177 @@
+@model AdminOrderHistoryVM
+@using mini_project.Constants
+
+@{
+    ViewData["Title"] = "Order history";
+    var filterLabel = AdminOrderHistoryFilters.GetLabel(Model.Filter);
+    var countLabel = string.Equals(Model.Filter, AdminOrderHistoryFilters.All, StringComparison.Ordinal)
+        ? "finished"
+        : filterLabel.ToLowerInvariant();
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Admin</p>
+            <h1 class="order-page__title">Order history</h1>
+            <p class="order-page__lede">
+                Finished orders, newest first: delivered and cancelled orders. Delivered cash
+                orders whose payment is still pending stay here so the cash record can be audited.
+                Active orders remain on the kitchen work queue.
+            </p>
+        </div>
+        <div class="admin-page__actions">
+            <span class="admin-page__count">
+                @Model.TotalCount @countLabel order@(Model.TotalCount == 1 ? string.Empty : "s")
+            </span>
+            <a class="btn btn--ghost" asp-controller="Admin" asp-action="Orders">Manage orders</a>
+        </div>
+    </header>
+
+    <nav class="order-filter" aria-label="Filter order history">
+        @foreach (var option in Model.Filters)
+        {
+            <a class="order-filter__tab @(option.IsSelected ? "order-filter__tab--active" : null)"
+               asp-controller="Admin"
+               asp-action="OrderHistory"
+               asp-route-filter="@option.Value"
+               aria-current="@(option.IsSelected ? "page" : null)">
+                @option.Label
+                <span class="order-filter__count">@option.Count</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            @if (string.Equals(Model.Filter, AdminOrderHistoryFilters.Delivered, StringComparison.Ordinal))
+            {
+                <h2 class="order-card__title">No delivered orders yet</h2>
+                <p>Orders appear here after a delivery has been completed.</p>
+            }
+            else if (string.Equals(Model.Filter, AdminOrderHistoryFilters.Cancelled, StringComparison.Ordinal))
+            {
+                <h2 class="order-card__title">No cancelled orders</h2>
+                <p>Cancelled orders are kept here as a record.</p>
+            }
+            else
+            {
+                <h2 class="order-card__title">No finished orders yet</h2>
+                <p>Delivered and cancelled orders will appear here.</p>
+            }
+
+            <a class="btn btn--primary" asp-controller="Admin" asp-action="Orders">Back to the work queue</a>
+        </section>
+    }
+    else
+    {
+        <ul class="admin-orders">
+            @foreach (var order in Model.Orders)
+            {
+                <li>
+                    <section class="order-card admin-order">
+                        <div class="admin-order__head">
+                            <div class="admin-order__identity">
+                                <span class="admin-order__id">Order #@order.OrderId</span>
+                                <span class="admin-order__date">
+                                    @order.OrderDate.ToString("d MMM yyyy, h:mm tt")
+                                    &middot; @order.CustomerName
+                                    &middot; @order.CustomerEmail
+                                </span>
+                            </div>
+                            <span class="order-status order-status--@order.StatusTone">@order.OrderStatusLabel</span>
+                        </div>
+
+                        <dl class="admin-order__meta">
+                            <div class="admin-order__meta-row">
+                                <dt>Total</dt>
+                                <dd>RM @order.TotalAmount.ToString("0.00")</dd>
+                            </div>
+                            <div class="admin-order__meta-row">
+                                <dt>Items</dt>
+                                <dd>@order.ItemCount item@(order.ItemCount == 1 ? string.Empty : "s")</dd>
+                            </div>
+                            <div class="admin-order__meta-row">
+                                <dt>Payment method</dt>
+                                <dd>@(order.PaymentMethodLabel ?? "No payment record")</dd>
+                            </div>
+                            <div class="admin-order__meta-row">
+                                <dt>Payment status</dt>
+                                <dd>@(order.PaymentStatusLabel ?? "—")</dd>
+                            </div>
+                            @if (order.PaymentDate is not null)
+                            {
+                                <div class="admin-order__meta-row">
+                                    <dt>Paid on</dt>
+                                    <dd>@order.PaymentDate.Value.ToString("d MMM yyyy, h:mm tt")</dd>
+                                </div>
+                            }
+                        </dl>
+
+                        <div class="admin-order__delivery">
+                            <div class="admin-order__delivery-head">
+                                <h2 class="admin-order__section-title">Delivery</h2>
+                                @if (order.HasDelivery)
+                                {
+                                    <span class="order-status order-status--@order.DeliveryTone">@order.DeliveryStatusLabel</span>
+                                }
+                            </div>
+
+                            @if (order.HasDelivery)
+                            {
+                                <dl class="admin-order__meta admin-order__meta--delivery">
+                                    <div class="admin-order__meta-row">
+                                        <dt>Driver</dt>
+                                        <dd>@(order.DriverName ?? "—")</dd>
+                                    </div>
+                                    @if (order.DeliveredTime is not null)
+                                    {
+                                        <div class="admin-order__meta-row">
+                                            <dt>Delivered on</dt>
+                                            <dd>@order.DeliveredTime.Value.ToString("d MMM yyyy, h:mm tt")</dd>
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                            else
+                            {
+                                <p class="admin-order__hint">No delivery record for this order.</p>
+                            }
+                        </div>
+                    </section>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Order history pages">
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="btn"
+                       asp-controller="Admin"
+                       asp-action="OrderHistory"
+                       asp-route-filter="@Model.Filter"
+                       asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="btn"
+                       asp-controller="Admin"
+                       asp-action="OrderHistory"
+                       asp-route-filter="@Model.Filter"
+                       asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>
