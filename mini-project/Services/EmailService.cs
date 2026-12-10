@@ -1,4 +1,4 @@
-﻿
+
 using MailKit;
 using MailKit.Security;
 using MimeKit;
@@ -29,6 +29,15 @@ public class EmailService : IEmailService
         var appPassword =
             _configuration["EmailSettings:AppPassword"];
 
+        var smtpHost =
+            _configuration["EmailSettings:Host"] ?? "smtp.gmail.com";
+
+        var smtpPort =
+            _configuration.GetValue("EmailSettings:Port", 587);
+
+        var useStartTls =
+            _configuration.GetValue("EmailSettings:UseStartTls", true);
+
         appPassword = appPassword?
             .Replace(" ", "")
             .Replace("-", "");
@@ -37,7 +46,9 @@ public class EmailService : IEmailService
             string.IsNullOrWhiteSpace(appPassword))
         {
             throw new InvalidOperationException(
-                "Email settings are missing.");
+                "Email settings are missing. Set EmailSettings:SenderEmail " +
+                "and EmailSettings:AppPassword in appsettings.json, user " +
+                "secrets or environment variables.");
         }
 
         var email = new MimeMessage();
@@ -57,9 +68,11 @@ public class EmailService : IEmailService
         using var smtp = new MailKit.Net.Smtp.SmtpClient();
 
         await smtp.ConnectAsync(
-            "smtp.gmail.com",
-            465,
-            SecureSocketOptions.SslOnConnect);
+            smtpHost,
+            smtpPort,
+            useStartTls
+                ? SecureSocketOptions.StartTls
+                : SecureSocketOptions.SslOnConnect);
 
         await smtp.AuthenticateAsync(
     senderEmail,

@@ -79,6 +79,15 @@ if (seedMode)
     return;
 }
 
+// Apply pending EF Core migrations on startup. Without this, tables added by
+// later migrations (for example PasswordResetOtps) never reach app.db unless
+// the seeder happens to be run, which breaks features such as password reset.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<DB>();
+    await db.Database.MigrateAsync();
+}
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
