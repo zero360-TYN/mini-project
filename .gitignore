@@ -371,5 +371,6 @@ appsettings.Development.json
 *.db-wal
 
 #image files
-wwwroot/images/menu/*
-*.jpg
+#image files
+mini-project/wwwroot/images/menu/*
+!mini-project/wwwroot/images/menu/.gitkeep

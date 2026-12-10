@@ -1,0 +1,228 @@
+@model AdminMenuListVM
+
+@{
+    ViewData["Title"] = "Menu management";
+    var dishWord = Model.TotalCount == 1 ? "dish" : "dishes";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Admin &middot; Menu</p>
+            <h1 class="order-page__title">Menu management</h1>
+            <p class="order-page__lede">
+                Add dishes, update prices and stock, and control what customers can order.
+                Hiding a dish keeps its sales history; deleting is only possible before the
+                dish appears on an order.
+            </p>
+        </div>
+        <div class="admin-page__actions">
+            <span class="admin-page__count">
+                @Model.TotalDishes dish@(Model.TotalDishes == 1 ? string.Empty : "es")
+            </span>
+            <a class="btn btn--ghost" asp-controller="Menu" asp-action="Index">View public menu</a>
+            <a class="btn btn--ghost" asp-action="Categories">Manage categories</a>
+            <a class="btn btn--primary" asp-action="MenuItemEdit">Add dish</a>
+        </div>
+    </header>
+
+    <div class="admin-menu-toolbar">
+        <div class="admin-menu-stats" role="group" aria-label="Menu health">
+            <span class="admin-menu-stat">
+                <strong>@Model.AvailableCount</strong> available
+            </span>
+            <span class="admin-menu-stat admin-menu-stat--low">
+                <strong>@Model.LowStockCount</strong> low stock
+            </span>
+            <span class="admin-menu-stat admin-menu-stat--out">
+                <strong>@Model.SoldOutCount</strong> sold out or hidden
+            </span>
+        </div>
+
+        <form class="admin-menu-search" method="get" asp-action="Menu" role="search">
+            @if (Model.SelectedCategoryId is not null)
+            {
+                <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" />
+            }
+            <label class="admin-visually-hidden" for="menu-search">Search dishes</label>
+            <input id="menu-search"
+                   name="q"
+                   type="search"
+                   maxlength="100"
+                   value="@Model.Search"
+                   placeholder="Dish, description or category" />
+            <button type="submit" class="btn btn--primary">Search</button>
+            @if (Model.IsFiltered)
+            {
+                <a class="btn btn--ghost" asp-action="Menu">Clear</a>
+            }
+        </form>
+    </div>
+
+    <nav class="order-filter" aria-label="Filter the menu by category">
+        <a class="order-filter__tab @(Model.SelectedCategoryId is null ? "order-filter__tab--active" : null)"
+           asp-action="Menu"
+           asp-route-q="@Model.Search"
+           aria-current="@(Model.SelectedCategoryId is null ? "page" : null)">
+            All
+        </a>
+
+        @foreach (var category in Model.Categories)
+        {
+            <a class="order-filter__tab @(Model.SelectedCategoryId == category.CategoryId ? "order-filter__tab--active" : null)"
+               asp-action="Menu"
+               asp-route-categoryId="@category.CategoryId"
+               asp-route-q="@Model.Search"
+               aria-current="@(Model.SelectedCategoryId == category.CategoryId ? "page" : null)">
+                @category.CategoryName
+                <span class="order-filter__count">@category.ProductCount</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            @if (Model.IsFiltered)
+            {
+                <h2 class="order-card__title">No dishes match those filters</h2>
+                <p>Try another dish name, or clear the filters to see the whole menu.</p>
+                <a class="btn btn--ghost" asp-action="Menu">Clear filters</a>
+            }
+            else
+            {
+                <h2 class="order-card__title">The menu is empty</h2>
+                <p>Add the first dish so customers have something to order.</p>
+                <a class="btn btn--primary" asp-action="MenuItemEdit">Add your first dish</a>
+            }
+        </section>
+    }
+    else
+    {
+        <p class="admin-menu-count">
+            @Model.TotalCount @dishWord@(Model.IsFiltered ? " matching your filters" : string.Empty)
+        </p>
+
+        <ul class="admin-menu">
+            @foreach (var item in Model.Items)
+            {
+                <li>
+                    <article class="admin-menu__card">
+                        <div class="admin-menu__media">
+                            <img class="admin-menu__image"
+                                 src="~/images/@item.ImagePath"
+                                 alt=""
+                                 loading="lazy"
+                                 asp-append-version="true" />
+                        </div>
+
+                        <div class="admin-menu__body">
+                            <div class="admin-menu__head">
+                                <div class="admin-menu__identity">
+                                    <p class="admin-menu__category">@item.CategoryName</p>
+                                    <h2 class="admin-menu__name">@item.ProductName</h2>
+                                </div>
+                                <span class="admin-menu__price">RM @item.Price.ToString("0.00")</span>
+                            </div>
+
+                            <p class="admin-menu__description">@item.Description</p>
+
+                            <div class="admin-menu__badges">
+                                <span class="admin-badge admin-badge--@item.AvailabilityTone">@item.AvailabilityLabel</span>
+                                <span class="admin-badge admin-badge--@item.StockTone">@item.StockLabel</span>
+                            </div>
+
+                            <dl class="admin-menu__meta">
+                                <div class="admin-menu__meta-row">
+                                    <dt>Order lines</dt>
+                                    <dd>@item.OrderedItemCount</dd>
+                                </div>
+                                <div class="admin-menu__meta-row">
+                                    <dt>Reviews</dt>
+                                    <dd>@item.ReviewCount</dd>
+                                </div>
+                                <div class="admin-menu__meta-row">
+                                    <dt>In carts</dt>
+                                    <dd>@item.CartItemCount</dd>
+                                </div>
+                            </dl>
+
+                            @if (item.HasOrderHistory)
+                            {
+                                <p class="admin-menu__hint">
+                                    Sales history is kept, so this dish cannot be deleted. Turn
+                                    availability off to hide it from customers.
+                                </p>
+                            }
+
+                            <div class="admin-menu__actions">
+                                <a class="btn btn--ghost"
+                                   asp-action="MenuItemEdit"
+                                   asp-route-id="@item.ProductId">Edit</a>
+
+                                <form asp-action="DeleteMenuItem"
+                                      method="post"
+                                      class="admin-menu__form"
+                                      data-confirm="Remove @item.ProductName from the menu?"
+                                      data-confirm-button="Remove dish">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.ProductId" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" />
+                                    <input type="hidden" name="q" value="@Model.Search" />
+                                    <button type="submit"
+                                            class="btn btn--danger"
+                                            disabled="@(item.HasOrderHistory ? "disabled" : null)">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Menu pages">
+                @if (Model.HasPrevious)
+                {
+                    <a class="btn"
+                       asp-action="Menu"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-q="@Model.Search">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNext)
+                {
+                    <a class="btn"
+                       asp-action="Menu"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-q="@Model.Search">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>
+
+@section foot {
+    <script src="~/js/admin-menu.js" asp-append-version="true"></script>
+}

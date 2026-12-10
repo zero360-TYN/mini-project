@@ -1,0 +1,66 @@
+@model AdminCategoryFormVM
+
+@{
+    ViewData["Title"] = Model.IsNew ? "Add category" : "Edit category";
+    var dishWord = Model.ProductCount == 1 ? "dish" : "dishes";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    <header class="order-page__head">
+        <p class="order-page__eyebrow">Admin &middot; Menu</p>
+        <h1 class="order-page__title">@(Model.IsNew ? "Add a category" : "Edit category")</h1>
+        <p class="order-page__lede">
+            @(Model.IsNew
+                ? "Categories appear as filters on the public menu. Add the category first, then assign dishes to it."
+                : "Rename the category or update its description. Its dishes stay assigned.")
+        </p>
+    </header>
+
+    @if (Model.HasProducts)
+    {
+        <div class="order-alert order-alert--error" role="status">
+            @Model.ProductCount @dishWord currently use this category, so it cannot be deleted.
+            You can still rename it safely.
+        </div>
+    }
+
+    <form asp-action="CategoryEdit" method="post" class="admin-form">
+        @Html.AntiForgeryToken()
+        <input asp-for="CategoryId" type="hidden" />
+        <input asp-for="ProductCount" type="hidden" />
+
+        <section class="admin-form__card" aria-labelledby="category-details-heading">
+            <h2 class="admin-form__legend" id="category-details-heading">Category details</h2>
+
+            <div asp-validation-summary="ModelOnly" class="order-alert order-alert--error" role="alert"></div>
+
+            <div class="admin-field">
+                <label asp-for="CategoryName"></label>
+                <input asp-for="CategoryName"
+                       maxlength="100"
+                       autocomplete="off"
+                       placeholder="e.g. Rice Bowls" />
+                <span asp-validation-for="CategoryName" class="admin-field__error"></span>
+            </div>
+
+            <div class="admin-field">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description"
+                          rows="3"
+                          maxlength="500"
+                          placeholder="A short note shown on the dish detail page."></textarea>
+                <span asp-validation-for="Description" class="admin-field__error"></span>
+            </div>
+        </section>
+
+        <div class="admin-form__actions">
+            <button type="submit" class="btn btn--primary">@(Model.IsNew ? "Add category" : "Save changes")</button>
+            <a class="btn btn--ghost" asp-action="Categories">Cancel</a>
+        </div>
+    </form>
+</div>
