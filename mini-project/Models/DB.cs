@@ -11,4 +11,6 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<AppUser> AppUsers { get; set; }
 
     public DbSet<OtpVerification> OtpVerifications { get; set; }
+
+    public DbSet<PasswordResetOtp> PasswordResetOtps { get; set; }
 }

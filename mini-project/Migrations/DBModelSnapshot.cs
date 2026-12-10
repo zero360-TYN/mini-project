@@ -57,6 +57,66 @@ namespace mini_project.Migrations
                     b.ToTable("AppUsers");
                 });
 
+            modelBuilder.Entity("mini_project.Models.OtpVerification", b =>
+                {
+                    b.Property<int>("otp_id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("otp_id"));
+
+                    b.Property<DateTime>("expiry_time")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("is_verified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("otp_code")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("user_id")
+                        .HasColumnType("int");
+
+                    b.HasKey("otp_id");
+
+                    b.ToTable("OTP_VERIFICATION");
+                });
+
+            modelBuilder.Entity("mini_project.Models.PasswordResetOtp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OtpHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PasswordResetOtps");
+                });
+
             modelBuilder.Entity("mini_project.Models.SampleEntity", b =>
                 {
                     b.Property<int>("code")
@@ -71,6 +131,17 @@ namespace mini_project.Migrations
                     b.HasKey("code");
 
                     b.ToTable("SampleEntities");
+                });
+
+            modelBuilder.Entity("mini_project.Models.PasswordResetOtp", b =>
+                {
+                    b.HasOne("mini_project.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 #pragma warning restore 612, 618
         }
