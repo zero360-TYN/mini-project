@@ -1,0 +1,197 @@
+@model AdminReviewListVM
+
+@{
+    ViewData["Title"] = "Review management";
+    var reviewWord = Model.TotalCount == 1 ? "review" : "reviews";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Admin</p>
+            <h1 class="order-page__title">Review management</h1>
+            <p class="order-page__lede">
+                Customer feedback for every dish, newest first. Filter by rating to find
+                low-scoring reviews, search by customer, product or comment, and delete
+                reviews that should not appear on the menu page.
+            </p>
+        </div>
+        <div class="admin-page__actions">
+            <span class="admin-page__count">
+                @Model.TotalCount @reviewWord
+            </span>
+            <a class="btn btn--ghost" asp-action="Orders">Manage orders</a>
+            <a class="btn btn--ghost" asp-action="Index">Dashboard</a>
+        </div>
+    </header>
+
+    <div class="admin-review-toolbar">
+        <div class="admin-review-stats" role="group" aria-label="Review summary">
+            <span class="admin-review-stat">
+                <strong>@Model.AverageRating.ToString("0.0")</strong> average rating
+            </span>
+            <span class="admin-review-stat">
+                <strong>@Model.AllCount</strong> total reviews
+            </span>
+        </div>
+
+        <form class="admin-review-search" method="get" asp-action="Reviews" role="search">
+            @if (Model.Rating is not null)
+            {
+                <input type="hidden" name="rating" value="@Model.Rating" />
+            }
+            <label class="admin-visually-hidden" for="review-search">Search reviews</label>
+            <input id="review-search"
+                   name="q"
+                   type="search"
+                   maxlength="100"
+                   value="@Model.Search"
+                   placeholder="Customer, product or comment" />
+            <button type="submit" class="btn btn--primary">Search</button>
+            @if (Model.IsFiltered)
+            {
+                <a class="btn btn--ghost" asp-action="Reviews">Clear</a>
+            }
+        </form>
+    </div>
+
+    <nav class="order-filter admin-review-filter" aria-label="Filter reviews by rating">
+        <a class="order-filter__tab @(Model.Rating is null ? "order-filter__tab--active" : null)"
+           asp-action="Reviews"
+           asp-route-q="@Model.Search"
+           aria-current="@(Model.Rating is null ? "page" : null)">
+            All
+            <span class="order-filter__count">@Model.AllCount</span>
+        </a>
+
+        @for (var stars = 5; stars >= 1; stars--)
+        {
+            <a class="order-filter__tab @(Model.Rating == stars ? "order-filter__tab--active" : null)"
+               asp-action="Reviews"
+               asp-route-rating="@stars"
+               asp-route-q="@Model.Search"
+               aria-current="@(Model.Rating == stars ? "page" : null)">
+                @stars <span aria-hidden="true">★</span>
+                <span class="order-filter__count">@Model.CountFor(stars)</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            @if (Model.IsFiltered)
+            {
+                <h2 class="order-card__title">No reviews match these filters</h2>
+                <p>Try a different search term or rating.</p>
+                <a class="btn btn--ghost" asp-action="Reviews">Clear filters</a>
+            }
+            else
+            {
+                <h2 class="order-card__title">No reviews yet</h2>
+                <p>Reviews appear here after customers rate dishes from delivered orders.</p>
+                <a class="btn btn--ghost" asp-action="Orders">Back to the work queue</a>
+            }
+        </section>
+    }
+    else
+    {
+        <ul class="admin-reviews">
+            @foreach (var review in Model.Reviews)
+            {
+                <li>
+                    <section class="order-card admin-review">
+                        <div class="admin-review__head">
+                            <div class="admin-review__identity">
+                                <h2 class="admin-review__product">@review.ProductName</h2>
+                                <span class="admin-review__date">
+                                    Order #@review.OrderId
+                                    &middot; @review.ReviewDate.ToString("d MMM yyyy, h:mm tt")
+                                </span>
+                            </div>
+                            <span class="admin-review__rating">
+                                <span class="admin-review__stars" aria-hidden="true">
+                                    @(new string('★', Math.Clamp(review.Rating, 0, 5)))@(new string('☆', 5 - Math.Clamp(review.Rating, 0, 5)))
+                                </span>
+                                <span class="admin-visually-hidden">@review.Rating out of 5 stars</span>
+                            </span>
+                        </div>
+
+                        <blockquote class="admin-review__comment">@review.Comment</blockquote>
+
+                        <dl class="admin-review__meta">
+                            <div class="admin-review__meta-row">
+                                <dt>Customer</dt>
+                                <dd>@review.CustomerName</dd>
+                            </div>
+                            <div class="admin-review__meta-row">
+                                <dt>Email</dt>
+                                <dd><a href="mailto:@review.CustomerEmail">@review.CustomerEmail</a></dd>
+                            </div>
+                        </dl>
+
+                        <div class="admin-review__actions">
+                            <a class="btn btn--ghost"
+                               asp-controller="Menu"
+                               asp-action="Details"
+                               asp-route-id="@review.ProductId">View dish</a>
+
+                            <form asp-action="DeleteReview"
+                                  method="post"
+                                  class="admin-review__form"
+                                  data-confirm="Delete @review.CustomerName's review of @review.ProductName?"
+                                  data-confirm-button="Delete review">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@review.ReviewId" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <input type="hidden" name="rating" value="@Model.Rating" />
+                                <input type="hidden" name="q" value="@Model.Search" />
+                                <button type="submit" class="btn btn--danger">Delete review</button>
+                            </form>
+                        </div>
+                    </section>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Review pages">
+                @if (Model.HasPrevious)
+                {
+                    <a class="btn"
+                       asp-action="Reviews"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-rating="@Model.Rating"
+                       asp-route-q="@Model.Search">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNext)
+                {
+                    <a class="btn"
+                       asp-action="Reviews"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-rating="@Model.Rating"
+                       asp-route-q="@Model.Search">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>
