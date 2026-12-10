@@ -12,6 +12,9 @@ public class AdminController : Controller
 {
     private const int OrdersPageSize = 15;
     private const int DriversPageSize = 12;
+    private const int ReviewsPageSize = 10;
+    private const int MinReviewRating = 1;
+    private const int MaxReviewRating = 5;
 
     private static readonly TimeZoneInfo KualaLumpurTimeZone = ResolveKualaLumpurTimeZone();
 
@@ -638,6 +641,137 @@ public class AdminController : Controller
 
         TempData["Success"] = $"{driver.DriverName} removed from the fleet.";
         return RedirectToAction(nameof(Drivers), new { page, q });
+    }
+
+    // ==============
+    // Reviews
+    // ==============
+    /// <summary>
+    /// Lists customer reviews for moderation, newest first. Admins can filter by
+    /// star rating and search the customer, product and comment text.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Reviews(
+        int page = 1,
+        int? rating = null,
+        string? q = null,
+        CancellationToken ct = default)
+    {
+        var selectedRating = rating is >= MinReviewRating and <= MaxReviewRating
+            ? rating
+            : null;
+
+        var search = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+
+        if (search?.Length > 100)
+        {
+            search = search[..100];
+        }
+
+        var reviewsQuery = _db.Reviews.AsNoTracking();
+
+        if (selectedRating is int stars)
+        {
+            reviewsQuery = reviewsQuery.Where(review => review.Rating == stars);
+        }
+
+        if (search is not null)
+        {
+            var term = search.ToLowerInvariant();
+
+            reviewsQuery = reviewsQuery.Where(review =>
+                review.Comment.ToLower().Contains(term)
+                || review.User.Name.ToLower().Contains(term)
+                || review.User.Email.ToLower().Contains(term)
+                || review.Product.ProductName.ToLower().Contains(term));
+        }
+
+        var totalCount = await reviewsQuery.CountAsync(ct);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)ReviewsPageSize);
+        var currentPage = Math.Clamp(page, 1, Math.Max(1, totalPages));
+
+        var reviews = await reviewsQuery
+            .OrderByDescending(review => review.ReviewDate)
+            .ThenByDescending(review => review.ReviewId)
+            .Skip((currentPage - 1) * ReviewsPageSize)
+            .Take(ReviewsPageSize)
+            .Select(review => new AdminReviewItemVM
+            {
+                ReviewId = review.ReviewId,
+                OrderId = review.OrderId,
+                ProductId = review.ProductId,
+                ProductName = review.Product.ProductName,
+                CustomerName = review.User.Name,
+                CustomerEmail = review.User.Email,
+                Rating = review.Rating,
+                Comment = review.Comment,
+                ReviewDate = review.ReviewDate,
+            })
+            .ToListAsync(ct);
+
+        foreach (var review in reviews)
+        {
+            review.ReviewDate = ToKualaLumpur(review.ReviewDate);
+        }
+
+        // Filter counts are independent of the current search/rating so the
+        // toolbar always shows the full rating distribution.
+        var ratingCounts = await _db.Reviews
+            .AsNoTracking()
+            .GroupBy(review => review.Rating)
+            .Select(group => new { Rating = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Rating, row => row.Count, ct);
+
+        var allCount = ratingCounts.Values.Sum();
+        var averageRating = allCount == 0
+            ? 0
+            : ratingCounts.Sum(row => row.Key * row.Value) / (double)allCount;
+
+        return View(new AdminReviewListVM
+        {
+            Reviews = reviews,
+            Search = search,
+            Rating = selectedRating,
+            RatingCounts = ratingCounts,
+            TotalCount = totalCount,
+            AllCount = allCount,
+            AverageRating = averageRating,
+            Page = currentPage,
+            PageSize = ReviewsPageSize,
+            TotalPages = totalPages,
+        });
+    }
+
+    /// <summary>
+    /// Removes a review from the storefront and the dish page. Reviews have no
+    /// dependent rows, so the row can be deleted without touching orders.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteReview(
+        int id,
+        int page = 1,
+        int? rating = null,
+        string? q = null,
+        CancellationToken ct = default)
+    {
+        var review = await _db.Reviews
+            .Include(item => item.User)
+            .Include(item => item.Product)
+            .FirstOrDefaultAsync(item => item.ReviewId == id, ct);
+
+        if (review is null)
+        {
+            return NotFound();
+        }
+
+        _db.Reviews.Remove(review);
+        await _db.SaveChangesAsync(ct);
+
+        TempData["Success"] =
+            $"{review.User.Name}'s review of {review.Product.ProductName} was deleted.";
+
+        return RedirectToAction(nameof(Reviews), new { page, rating, q });
     }
 
     // ==============

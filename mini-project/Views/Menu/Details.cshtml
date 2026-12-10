@@ -94,52 +94,105 @@
     </article>
 
     
-    <section class="menu-reviews">
-        <h2>Customer Reviews</h2>
+    @{
+        var reviewCount = Model.Reviews.Count;
+        var averageRating = reviewCount > 0
+            ? Model.Reviews.Average(r => r.Rating)
+            : 0;
+        var roundedAverage = (int)Math.Round(averageRating, MidpointRounding.AwayFromZero);
+    }
 
-        @if (Model.Reviews.Any())
-        {
-            foreach (var review in Model.Reviews)
+    <section class="menu-reviews" aria-labelledby="reviews-title">
+        <header class="menu-reviews__head">
+            <div class="menu-reviews__heading">
+                <p class="menu-reviews__eyebrow">Ratings &amp; reviews</p>
+                <h2 class="menu-reviews__title" id="reviews-title">Customer Reviews</h2>
+            </div>
+
+            @if (reviewCount > 0)
             {
-                <article class="menu-review">
-                    <div>
-                        <strong>@review.UserName</strong>
-                        <span>
+                <div class="menu-reviews__summary">
+                    <span class="menu-reviews__average">@averageRating.ToString("0.0")</span>
+
+                    <div class="menu-reviews__summary-body">
+                        <span class="menu-stars menu-stars--lg" aria-hidden="true">
                             @for (int i = 1; i <= 5; i++)
                             {
-                                if (i <= review.Rating)
-                                {
-                                    <span>★</span>
-                                }
-                                else
-                                {
-                                    <span>☆</span>
-                                }
+                                <span class="menu-star @(i <= roundedAverage ? "menu-star--on" : "menu-star--off")">★</span>
                             }
+                        </span>
+                        <span class="menu-reviews__count">
+                            @reviewCount @(reviewCount == 1 ? "review" : "reviews")
                         </span>
                     </div>
 
-                    <p>@review.Comment</p>
-
-                    <small>@review.ReviewDate.ToString("dd MMM yyyy")</small>
-                </article>
+                    <span class="menu-visually-hidden">
+                        Average rating @averageRating.ToString("0.0") out of 5 from
+                        @reviewCount @(reviewCount == 1 ? "review" : "reviews").
+                    </span>
+                </div>
             }
+        </header>
+
+        @if (reviewCount > 0)
+        {
+            <div class="menu-review-list">
+                @foreach (var review in Model.Reviews)
+                {
+                    var initial = string.IsNullOrWhiteSpace(review.UserName)
+                        ? "?"
+                        : review.UserName.Trim()[..1].ToUpperInvariant();
+
+                    <article class="menu-review">
+                        <header class="menu-review__head">
+                            <span class="menu-review__avatar" aria-hidden="true">@initial</span>
+
+                            <div class="menu-review__identity">
+                                <strong class="menu-review__author">@review.UserName</strong>
+                                <time class="menu-review__date"
+                                      datetime="@review.ReviewDate.ToString("yyyy-MM-dd")">
+                                    @review.ReviewDate.ToString("dd MMM yyyy")
+                                </time>
+                            </div>
+
+                            <span class="menu-review__rating">
+                                <span class="menu-stars" aria-hidden="true">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <span class="menu-star @(i <= review.Rating ? "menu-star--on" : "menu-star--off")">★</span>
+                                    }
+                                </span>
+                                <span class="menu-visually-hidden">Rated @review.Rating out of 5</span>
+                            </span>
+                        </header>
+
+                        @if (!string.IsNullOrWhiteSpace(review.Comment))
+                        {
+                            <p class="menu-review__comment">@review.Comment</p>
+                        }
+                    </article>
+                }
+            </div>
         }
         else
         {
-            <p>No reviews yet. Be the first to review this dish!</p>
+            <p class="menu-reviews__empty">No reviews yet. Be the first to review this dish!</p>
         }
 
         @if (isAuthenticated)
         {
-            <div class="menu-review-form">
-                <h3>Write a Review</h3>
+            <section class="menu-review-form" aria-labelledby="review-form-title">
+                <header class="menu-review-form__head">
+                    <h3 class="menu-review-form__title" id="review-form-title">Write a review</h3>
+                    <p class="menu-review-form__hint">Tell other customers what you thought of this dish.</p>
+                </header>
 
                 @if (Model.EligibleOrderIds.Any())
                 {
                     <form asp-controller="Review"
                           asp-action="Create"
-                          method="post">
+                          method="post"
+                          class="menu-review-form__body">
 
                         @Html.AntiForgeryToken()
 
@@ -147,53 +200,71 @@
                                name="ProductId"
                                value="@Model.ProductId" />
 
-                        <div class="form-group">
-                            <label for="OrderId">Select Delivered Order</label>
-                            <select id="OrderId" name="OrderId" required>
-                                <option value="">-- Select an order --</option>
+                        <div class="menu-field">
+                            <label class="menu-field__label" for="OrderId">Delivered order</label>
+                            <div class="menu-select">
+                                <select class="menu-field__control"
+                                        id="OrderId"
+                                        name="OrderId"
+                                        required>
+                                    <option value="">Select an order</option>
 
-                                @foreach (var orderId in Model.EligibleOrderIds)
+                                    @foreach (var orderId in Model.EligibleOrderIds)
+                                    {
+                                        <option value="@orderId">Order #@orderId</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <fieldset class="menu-field menu-field--rating">
+                            <legend class="menu-field__label">Your rating</legend>
+
+                            <div class="menu-rating">
+                                @for (int star = 5; star >= 1; star--)
                                 {
-                                    <option value="@orderId">Order #@orderId</option>
+                                    <input class="menu-rating__input"
+                                           type="radio"
+                                           id="rating-@star"
+                                           name="Rating"
+                                           value="@star"
+                                           required />
+                                    <label class="menu-rating__label" for="rating-@star">
+                                        <span aria-hidden="true">★</span>
+                                        <span class="menu-visually-hidden">@star @(star == 1 ? "star" : "stars")</span>
+                                    </label>
                                 }
-                            </select>
-                        </div>
+                            </div>
 
-                        <div class="form-group">
-                            <label for="Rating">Rating</label>
-                            <select id="Rating" name="Rating" required>
-                                <option value="">-- Select rating --</option>
-                                <option value="5">5 - Excellent</option>
-                                <option value="4">4 - Very Good</option>
-                                <option value="3">3 - Good</option>
-                                <option value="2">2 - Fair</option>
-                                <option value="1">1 - Poor</option>
-                            </select>
-                        </div>
+                            <p class="menu-field__hint">Tap a star to choose your rating.</p>
+                        </fieldset>
 
-                        <div class="form-group">
-                            <label for="Comment">Your Comment</label>
-                            <textarea id="Comment"
+                        <div class="menu-field">
+                            <label class="menu-field__label" for="Comment">Your comment</label>
+                            <textarea class="menu-field__control menu-field__control--textarea"
+                                      id="Comment"
                                       name="Comment"
                                       rows="4"
                                       maxlength="1000"
                                       required></textarea>
                         </div>
 
-                        <button type="submit" class="btn btn--primary">
-                            Submit Review
+                        <button type="submit" class="btn btn--primary menu-review-form__submit">
+                            Submit review
                         </button>
                     </form>
                 }
                 else
                 {
-                    <p>You need an eligible delivered order to review this dish.</p>
+                    <p class="menu-review-form__notice">
+                        You need an eligible delivered order to review this dish.
+                    </p>
                 }
-            </div>
+            </section>
         }
         else
         {
-            <p>
+            <p class="menu-reviews__login">
                 <a asp-controller="Account"
                    asp-action="Login">Log in</a>
                 to write a review.
