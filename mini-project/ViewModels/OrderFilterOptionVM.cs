@@ -1,6 +1,6 @@
 namespace mini_project.ViewModels;
 
-/// <summary>One selectable filter tab on the delivery dashboard.</summary>
+/// <summary>One selectable filter tab, used by the order dashboard and admin history.</summary>
 public class OrderFilterOptionVM
 {
     public string Value { get; set; } = string.Empty;

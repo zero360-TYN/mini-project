@@ -22,13 +22,16 @@ public class OrderController : Controller
 
     private readonly DB _db;
     private readonly ICheckoutService _checkout;
-    private readonly IDeliveryService _delivery;
+    private readonly IConfiguration _configuration;
 
-    public OrderController(DB db, ICheckoutService checkout, IDeliveryService delivery)
+    public OrderController(
+        DB db,
+        ICheckoutService checkout,
+        IConfiguration configuration)
     {
         _db = db;
         _checkout = checkout;
-        _delivery = delivery;
+        _configuration = configuration;
     }
 
     // ==============
@@ -105,10 +108,8 @@ public class OrderController : Controller
             return Challenge();
         }
 
-        // Reconcile delivery dispatch before showing the customer their orders:
-        // every ReadyForPickup order without a delivery gets the next available
-        // driver. The service is idempotent, so this is safe on every request.
-        await _delivery.AssignReadyForPickupOrdersAsync(userId.Value, ct);
+        // Delivery dispatch is manual: an admin assigns a driver from the admin
+        // order page, so the customer view only reads the delivery state.
 
         var ordersQuery = _db.Orders
             .AsNoTracking()
@@ -262,10 +263,8 @@ public class OrderController : Controller
             return Challenge();
         }
 
-        // A ready order may have been advanced without a rider yet; dispatch it
-        // now so the detail page always reflects the real delivery state.
-        await _delivery.AssignDriverForOrderAsync(id, userId.Value, ct);
-
+        // Delivery dispatch is manual: an admin assigns a rider separately. The
+        // detail page therefore only reads the current delivery state.
         var order = await _db.Orders
             .AsNoTracking()
             .Include(o => o.Address)
@@ -324,6 +323,91 @@ public class OrderController : Controller
         };
 
         return View(vm);
+    }
+
+    // ==============
+    // Rider tracking map
+    // ==============
+    [HttpGet]
+    public async Task<IActionResult> Track(int id, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var order = await _db.Orders
+            .AsNoTracking()
+            .Include(o => o.Address)
+            .Include(o => o.Delivery)
+            .ThenInclude(d => d!.Driver)
+            .Include(o => o.Delivery)
+            .ThenInclude(d => d!.TrackingLocations)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(o => o.OrderId == id && o.UserId == userId, ct);
+
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        SetMapApiKey();
+
+        var vm = new DeliveryTrackingVM
+        {
+            OrderId = order.OrderId,
+            OrderStatus = order.OrderStatus,
+            DeliveryStatus = order.Delivery?.DeliveryStatus,
+            DriverName = order.Delivery?.Driver.DriverName,
+            DriverPhone = order.Delivery?.Driver.Phone,
+            VehicleNumber = order.Delivery?.Driver.VehicleNumber,
+            RecipientName = order.Address.RecipientName,
+            Phone = order.Address.Phone,
+            AddressLine = order.Address.AddressLine,
+            City = order.Address.City,
+            Postcode = order.Address.Postcode,
+            State = order.Address.State,
+            DestinationLatitude = order.Address.Latitude,
+            DestinationLongitude = order.Address.Longitude,
+            RoutePoints = order.Delivery?.TrackingLocations
+                .OrderBy(point => point.RecordedAt)
+                .Select(point => new DeliveryTrackingPointVM
+                {
+                    Latitude = point.Latitude,
+                    Longitude = point.Longitude,
+                })
+                .ToList() ?? [],
+        };
+
+        return View(vm);
+    }
+
+    /// <summary>
+    /// Lightweight state check used by the tracking page so it reloads when an
+    /// admin assigns a driver or the delivery status changes elsewhere.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> TrackingState(int id, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var state = await _db.Orders
+            .AsNoTracking()
+            .Where(o => o.OrderId == id && o.UserId == userId)
+            .Select(o => new
+            {
+                orderStatus = o.OrderStatus,
+                deliveryStatus = o.Delivery != null ? o.Delivery.DeliveryStatus : null,
+                driverName = o.Delivery != null ? o.Delivery.Driver.DriverName : null,
+            })
+            .FirstOrDefaultAsync(ct);
+
+        return state is null ? NotFound() : Json(state);
     }
 
     // ==============
@@ -416,6 +500,11 @@ public class OrderController : Controller
         {
             ModelState.AddModelError(error.Field, error.Message);
         }
+    }
+
+    private void SetMapApiKey()
+    {
+        ViewData["GoogleMapsApiKey"] = _configuration["Google:ApiKey"];
     }
 
     private static DateTime ToKualaLumpur(DateTime value)

@@ -1,0 +1,128 @@
+@layer pages {
+
+    /* ===== rider tracking map ===== */
+    .tracking-page {
+        max-width: 1100px;
+    }
+
+    .tracking-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: var(--space-4);
+        align-items: start;
+    }
+
+    .tracking-card {
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .tracking-card__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--purple-100);
+    }
+
+    .tracking-map {
+        width: 100%;
+        min-height: 500px;
+        background: var(--white-2);
+    }
+
+    .tracking-map__fallback {
+        margin: 0;
+        padding: var(--space-5) var(--space-4);
+        color: var(--text-muted);
+    }
+
+    .tracking-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        padding: var(--space-2) var(--space-4);
+        background: var(--white-2);
+        color: var(--text-body);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .tracking-legend__item {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+    }
+
+    .tracking-legend__dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 2px solid var(--white-0);
+    }
+
+    .tracking-legend__dot--kitchen {
+        background: var(--purple-600);
+    }
+
+    .tracking-legend__dot--destination {
+        background: var(--yellow-400);
+    }
+
+    .tracking-legend__dot--rider {
+        background: var(--purple-900);
+    }
+
+    .tracking-progress {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        padding: var(--space-3) var(--space-4) var(--space-4);
+        border-top: 1px solid var(--purple-100);
+    }
+
+    .tracking-progress__meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-2);
+        color: var(--text-body);
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .tracking-progress__meta--muted {
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    .tracking-progress__bar {
+        height: 8px;
+        overflow: hidden;
+        background: var(--purple-100);
+        border-radius: 999px;
+    }
+
+    .tracking-progress__fill {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--purple-600);
+        border-radius: 999px;
+        transition: width 0.2s linear;
+    }
+
+    @media (max-width: 900px) {
+        .tracking-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .tracking-map {
+            min-height: 380px;
+        }
+    }
+}

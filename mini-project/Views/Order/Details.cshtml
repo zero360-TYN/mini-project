@@ -114,11 +114,16 @@
                                 </div>
                             }
                         </dl>
+
+                        <a class="btn btn--ghost"
+                           asp-controller="Order"
+                           asp-action="Track"
+                           asp-route-id="@Model.OrderId">Track rider</a>
                     }
                     else
                     {
                         <p class="order-fieldset__empty">
-                            This order is ready for pickup and we are finding an available rider.
+                            This order is ready for pickup. The restaurant will assign a rider shortly.
                         </p>
                     }
                 </section>

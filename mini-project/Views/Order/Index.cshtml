@@ -138,16 +138,22 @@
                                     </span>
                                 }
                             </div>
-                            @if (!string.IsNullOrWhiteSpace(order.DriverPhone))
-                            {
-                                <a class="order-rider__phone" href="tel:@order.DriverPhone">@order.DriverPhone</a>
-                            }
+                            <div class="order-rider__actions">
+                                @if (!string.IsNullOrWhiteSpace(order.DriverPhone))
+                                {
+                                    <a class="order-rider__phone" href="tel:@order.DriverPhone">@order.DriverPhone</a>
+                                }
+                                <a class="btn btn--ghost"
+                                   asp-controller="Order"
+                                   asp-action="Track"
+                                   asp-route-id="@order.OrderId">Track rider</a>
+                            </div>
                         </div>
                     }
                     else if (order.IsAwaitingDriver)
                     {
                         <p class="order-overview__note" role="status">
-                            We are finding an available rider for this order.
+                            The restaurant will assign a rider for this order.
                         </p>
                     }
 

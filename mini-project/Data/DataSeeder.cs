@@ -38,8 +38,8 @@ public static class DataSeeder
     private const int DriverCount = 6;
 
     // The kitchen on Jalan Ampang, used as the start of every delivery route.
-    private const decimal RestaurantLatitude = 3.159500m;
-    private const decimal RestaurantLongitude = 101.721500m;
+    private const decimal RestaurantLatitude = RestaurantLocation.Latitude;
+    private const decimal RestaurantLongitude = RestaurantLocation.Longitude;
 
     private static readonly string[] OrderStatusPool =
     [

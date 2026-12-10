@@ -1,0 +1,173 @@
+@model AdminDriverListVM
+
+@{
+    ViewData["Title"] = "Manage drivers";
+    var driverWord = Model.TotalCount == 1 ? "driver" : "drivers";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="order-alert order-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="order-alert order-alert--error" role="alert">@error</div>
+    }
+
+    <header class="order-page__head order-page__head--split">
+        <div>
+            <p class="order-page__eyebrow">Admin</p>
+            <h1 class="order-page__title">Manage drivers</h1>
+            <p class="order-page__lede">
+                Keep the delivery fleet up to date. Driver availability comes from active
+                deliveries, so a driver shows as busy from assignment until the order is delivered.
+            </p>
+        </div>
+        <div class="admin-page__actions">
+            <a class="btn btn--ghost" asp-action="Orders">Manage orders</a>
+            <a class="btn btn--primary" asp-action="DriverEdit">Add driver</a>
+        </div>
+    </header>
+
+    <div class="admin-driver-toolbar">
+        <div class="admin-driver-stats" role="group" aria-label="Fleet availability">
+            <span class="admin-driver-stat">
+                <strong>@Model.AvailableCount</strong> available
+            </span>
+            <span class="admin-driver-stat admin-driver-stat--busy">
+                <strong>@Model.BusyCount</strong> on delivery
+            </span>
+        </div>
+
+        <form class="admin-driver-search" method="get" asp-action="Drivers" role="search">
+            <label class="admin-visually-hidden" for="driver-search">Search drivers</label>
+            <input id="driver-search"
+                   name="q"
+                   type="search"
+                   maxlength="100"
+                   value="@Model.Search"
+                   placeholder="Name, phone or vehicle number" />
+            <button type="submit" class="btn btn--primary">Search</button>
+            @if (Model.HasSearch)
+            {
+                <a class="btn btn--ghost" asp-action="Drivers">Clear</a>
+            }
+        </form>
+    </div>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="order-card order-empty">
+            @if (Model.HasSearch)
+            {
+                <h2 class="order-card__title">No drivers match your search</h2>
+                <p>Try a different name, phone number or vehicle number.</p>
+                <a class="btn btn--ghost" asp-action="Drivers">Clear search</a>
+            }
+            else
+            {
+                <h2 class="order-card__title">No drivers yet</h2>
+                <p>Add the first driver so orders that are ready for pickup can be dispatched.</p>
+                <a class="btn btn--primary" asp-action="DriverEdit">Add your first driver</a>
+            }
+        </section>
+    }
+    else
+    {
+        <p class="admin-driver-count">
+            @Model.TotalCount @(driverWord)@(Model.HasSearch ? " matching your search" : string.Empty)
+        </p>
+
+        <ul class="admin-drivers">
+            @foreach (var driver in Model.Drivers)
+            {
+                <li>
+                    <section class="admin-driver">
+                        <div class="admin-driver__head">
+                            <div class="admin-driver__identity">
+                                <span class="admin-driver__avatar" aria-hidden="true">@driver.Initials</span>
+                                <div class="admin-driver__name-block">
+                                    <h2 class="admin-driver__name">@driver.DriverName</h2>
+                                    <span class="admin-driver__vehicle">@driver.VehicleNumber</span>
+                                </div>
+                            </div>
+                            <span class="admin-badge admin-badge--@driver.AvailabilityTone">@driver.AvailabilityLabel</span>
+                        </div>
+
+                        <dl class="admin-driver__meta">
+                            <div class="admin-driver__meta-row">
+                                <dt>Phone</dt>
+                                <dd><a href="tel:@driver.Phone">@driver.Phone</a></dd>
+                            </div>
+                            <div class="admin-driver__meta-row">
+                                <dt>Completed</dt>
+                                <dd>@driver.CompletedDeliveryCount</dd>
+                            </div>
+                            <div class="admin-driver__meta-row">
+                                <dt>Total deliveries</dt>
+                                <dd>@driver.TotalDeliveryCount</dd>
+                            </div>
+                        </dl>
+
+                        @if (driver.HasDeliveryHistory)
+                        {
+                            <p class="admin-driver__hint">
+                                Delivery history is kept, so this driver cannot be deleted.
+                            </p>
+                        }
+
+                        <div class="admin-driver__actions">
+                            <a class="btn btn--ghost"
+                               asp-action="DriverEdit"
+                               asp-route-id="@driver.DriverId">Edit</a>
+
+                            <form asp-action="DeleteDriver"
+                                  method="post"
+                                  class="admin-driver__form"
+                                  data-confirm="Remove @driver.DriverName from the fleet?"
+                                  data-confirm-button="Remove driver">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@driver.DriverId" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <input type="hidden" name="q" value="@Model.Search" />
+                                <button type="submit"
+                                        class="btn btn--danger"
+                                        disabled="@(driver.HasDeliveryHistory ? "disabled" : null)">Delete</button>
+                            </form>
+                        </div>
+                    </section>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="order-pagination" aria-label="Driver pages">
+                @if (Model.HasPrevious)
+                {
+                    <a class="btn"
+                       asp-action="Drivers"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-q="@Model.Search">Previous</a>
+                }
+
+                <span class="order-pagination__status">Page @Model.Page of @Model.TotalPages</span>
+
+                @if (Model.HasNext)
+                {
+                    <a class="btn"
+                       asp-action="Drivers"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-q="@Model.Search">Next</a>
+                }
+            </nav>
+        }
+    }
+</div>

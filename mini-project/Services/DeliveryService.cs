@@ -14,40 +14,57 @@ public sealed class DeliveryService : IDeliveryService
         _logger = logger;
     }
 
-    public async Task<int?> AssignDriverForOrderAsync(int orderId, int? userId, CancellationToken ct)
+    public async Task<DeliveryAssignmentResult> AssignDriverAsync(
+        int orderId,
+        int driverId,
+        CancellationToken ct)
     {
         var order = await _db.Orders
+            .Include(o => o.Delivery)
+            .FirstOrDefaultAsync(o => o.OrderId == orderId, ct);
+
+        if (order is null)
+        {
+            return DeliveryAssignmentResult.Failure($"Order #{orderId} was not found.");
+        }
+
+        if (!string.Equals(order.OrderStatus, OrderStatuses.ReadyForPickup, StringComparison.Ordinal))
+        {
+            return DeliveryAssignmentResult.Failure(
+                $"Order #{orderId} is not ready for pickup yet, so a driver cannot be assigned.");
+        }
+
+        if (order.Delivery is not null)
+        {
+            return DeliveryAssignmentResult.Failure(
+                $"Order #{orderId} already has a driver assigned.");
+        }
+
+        var driver = await _db.Drivers
             .AsNoTracking()
-            .Where(o => o.OrderId == orderId
-                && (userId == null || o.UserId == userId.Value))
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefaultAsync(d => d.DriverId == driverId, ct);
 
-        if (order is null
-            || !string.Equals(order.OrderStatus, OrderStatuses.ReadyForPickup, StringComparison.Ordinal))
+        if (driver is null)
         {
-            return null;
+            return DeliveryAssignmentResult.Failure("Choose a valid driver.");
         }
 
-        // Assignment is idempotent: an order has at most one delivery.
-        if (await _db.Deliveries.AsNoTracking().AnyAsync(d => d.OrderId == orderId, ct))
-        {
-            return null;
-        }
+        var isBusy = await _db.Deliveries
+            .AsNoTracking()
+            .AnyAsync(delivery =>
+                delivery.DriverId == driverId
+                && DeliveryStatuses.ActiveStatuses.Contains(delivery.DeliveryStatus), ct);
 
-        var driverId = await FindAvailableDriverIdAsync(ct);
-
-        if (driverId is null)
+        if (isBusy)
         {
-            _logger.LogInformation(
-                "Order {OrderId} is ready for pickup but every driver is busy.",
-                orderId);
-            return null;
+            return DeliveryAssignmentResult.Failure(
+                $"{driver.DriverName} is already on another delivery. Choose an available driver.");
         }
 
         _db.Deliveries.Add(new Delivery
         {
             OrderId = orderId,
-            DriverId = driverId.Value,
+            DriverId = driverId,
             DeliveryStatus = DeliveryStatuses.Assigned,
         });
 
@@ -58,59 +75,76 @@ public sealed class DeliveryService : IDeliveryService
         catch (DbUpdateException ex)
         {
             // The unique index on DELIVERY.order_id protects against two
-            // requests dispatching the same order at the same time.
-            _logger.LogWarning(ex, "Could not assign a driver to order {OrderId}.", orderId);
-            return null;
+            // requests assigning the same order at the same time.
+            _logger.LogWarning(ex, "Could not assign driver {DriverId} to order {OrderId}.", driverId, orderId);
+            return DeliveryAssignmentResult.Failure(
+                $"Order #{orderId} could not be assigned. It may already have a driver.");
         }
 
         _logger.LogInformation(
-            "Assigned driver {DriverId} to order {OrderId}.",
-            driverId.Value,
+            "Admin assigned driver {DriverId} to order {OrderId}.",
+            driverId,
             orderId);
 
-        return driverId;
+        return DeliveryAssignmentResult.Success(
+            $"Driver {driver.DriverName} assigned to order #{orderId}.");
     }
 
-    public async Task<int> AssignReadyForPickupOrdersAsync(int? userId, CancellationToken ct)
+    public async Task<DeliveryAssignmentResult> CompleteDeliveryAsync(
+        int orderId,
+        int? userId,
+        CancellationToken ct)
     {
-        var query = _db.Orders
-            .AsNoTracking()
-            .Where(o => o.OrderStatus == OrderStatuses.ReadyForPickup
-                && !_db.Deliveries.Any(d => d.OrderId == o.OrderId));
+        var order = await _db.Orders
+            .Include(o => o.Delivery)
+            .ThenInclude(d => d!.Driver)
+            .FirstOrDefaultAsync(o => o.OrderId == orderId
+                && (userId == null || o.UserId == userId.Value), ct);
 
-        if (userId is int customerId)
+        if (order is null)
         {
-            query = query.Where(o => o.UserId == customerId);
+            return DeliveryAssignmentResult.Failure($"Order #{orderId} was not found.");
         }
 
-        var orderIds = await query
-            .Select(o => o.OrderId)
-            .ToListAsync(ct);
-
-        var assigned = 0;
-
-        foreach (var orderId in orderIds)
+        if (order.Delivery is null)
         {
-            if (await AssignDriverForOrderAsync(orderId, userId, ct) is not null)
-            {
-                assigned++;
-            }
+            return DeliveryAssignmentResult.Failure(
+                $"No rider has been assigned to order #{orderId} yet.");
         }
 
-        return assigned;
+        if (string.Equals(order.Delivery.DeliveryStatus, DeliveryStatuses.Cancelled, StringComparison.Ordinal))
+        {
+            return DeliveryAssignmentResult.Failure(
+                $"The delivery for order #{orderId} was cancelled.");
+        }
+
+        if (string.Equals(order.Delivery.DeliveryStatus, DeliveryStatuses.Delivered, StringComparison.Ordinal)
+            || string.Equals(order.OrderStatus, OrderStatuses.Delivered, StringComparison.Ordinal))
+        {
+            return DeliveryAssignmentResult.Success($"Order #{orderId} is already delivered.");
+        }
+
+        if (string.Equals(order.OrderStatus, OrderStatuses.Cancelled, StringComparison.Ordinal))
+        {
+            return DeliveryAssignmentResult.Failure(
+                $"Order #{orderId} was cancelled and cannot be marked delivered.");
+        }
+
+        var now = DateTime.UtcNow;
+
+        order.Delivery.DeliveryStatus = DeliveryStatuses.Delivered;
+        order.Delivery.DeliveredTime = now;
+        order.Delivery.PickupTime ??= now;
+        order.OrderStatus = OrderStatuses.Delivered;
+
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation(
+            "Order {OrderId} was delivered by driver {DriverId}.",
+            orderId,
+            order.Delivery.DriverId);
+
+        return DeliveryAssignmentResult.Success(
+            $"Order #{orderId} was delivered. Driver {order.Delivery.Driver.DriverName} is now available.");
     }
-
-    /// <summary>
-    /// A driver is available when they have no delivery in an active status.
-    /// Drivers are taken in id order, so dispatch rotates as each driver is
-    /// occupied and released.
-    /// </summary>
-    private Task<int?> FindAvailableDriverIdAsync(CancellationToken ct) =>
-        _db.Drivers
-            .AsNoTracking()
-            .Where(driver => !driver.Deliveries.Any(delivery =>
-                DeliveryStatuses.ActiveStatuses.Contains(delivery.DeliveryStatus)))
-            .OrderBy(driver => driver.DriverId)
-            .Select(driver => (int?)driver.DriverId)
-            .FirstOrDefaultAsync(ct);
 }
