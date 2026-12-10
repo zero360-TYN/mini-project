@@ -372,3 +372,4 @@ appsettings.Development.json
 
 #image files
 wwwroot/images/menu/*
+*.jpg
