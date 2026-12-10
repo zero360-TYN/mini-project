@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using mini_project.Constants;
+using mini_project.Extensions;
 
 namespace mini_project.Controllers;
 
@@ -98,13 +100,11 @@ public class MenuController : Controller
     // ==============
     // Dish detail
     // ==============
+
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
-        var product = await _db.Products
-            .AsNoTracking()
-            .Where(p => p.ProductId == id)
-            .Select(p => new ProductDetailVM
+        var product = await _db.Products.AsNoTracking().Where(p => p.ProductId == id).Select(p => new ProductDetailVM
             {
                 ProductId = p.ProductId,
                 ProductName = p.ProductName,
@@ -117,6 +117,16 @@ public class MenuController : Controller
                 CategoryId = p.CategoryId,
                 CategoryName = p.Category.CategoryName,
                 CategoryDescription = p.Category.Description,
+
+                Reviews = p.Reviews.OrderByDescending(r => r.ReviewDate).Select(r => new ReviewItemVM
+                    {
+                        ReviewId = r.ReviewId,
+                        UserName = r.User.Name,
+                        Rating = r.Rating,
+                        Comment = r.Comment,
+                        ReviewDate = r.ReviewDate
+                    })
+                    .ToList()
             })
             .FirstOrDefaultAsync(ct);
 
@@ -125,8 +135,30 @@ public class MenuController : Controller
             return NotFound();
         }
 
+        // Only logged-in customers need eligible review orders.
+        var userId = User.GetUserId();
+
+        if (userId is not null)
+        {
+            var eligibleOrders = await _db.Orders
+                .AsNoTracking()
+                .Where(o =>
+                    o.UserId == userId.Value
+                    && o.OrderStatus == OrderStatuses.Delivered
+                    && o.Items.Any(i => i.ProductId == id)
+                    && !_db.Reviews.Any(r =>
+                        r.UserId == userId.Value
+                        && r.OrderId == o.OrderId
+                        && r.ProductId == id))
+                .Select(o => o.OrderId)
+                .ToListAsync(ct);
+
+            product.EligibleOrderIds = eligibleOrders;
+        }
+
         return View(product);
     }
+
 
     // ==============
     // Helpers

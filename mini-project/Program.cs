@@ -18,6 +18,7 @@ if (seedMode)
 }
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<mini_project.Services.IEmailService,mini_project.Services.EmailService>();
 builder.Services.AddAuthentication("MyCookieAuth").AddCookie("MyCookieAuth", options =>
 {
     options.LoginPath = "/Account/Login";

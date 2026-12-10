@@ -93,5 +93,114 @@
         </div>
     </article>
 
+    
+    <section class="menu-reviews">
+        <h2>Customer Reviews</h2>
+
+        @if (Model.Reviews.Any())
+        {
+            foreach (var review in Model.Reviews)
+            {
+                <article class="menu-review">
+                    <div>
+                        <strong>@review.UserName</strong>
+                        <span>
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= review.Rating)
+                                {
+                                    <span>★</span>
+                                }
+                                else
+                                {
+                                    <span>☆</span>
+                                }
+                            }
+                        </span>
+                    </div>
+
+                    <p>@review.Comment</p>
+
+                    <small>@review.ReviewDate.ToString("dd MMM yyyy")</small>
+                </article>
+            }
+        }
+        else
+        {
+            <p>No reviews yet. Be the first to review this dish!</p>
+        }
+
+        @if (isAuthenticated)
+        {
+            <div class="menu-review-form">
+                <h3>Write a Review</h3>
+
+                @if (Model.EligibleOrderIds.Any())
+                {
+                    <form asp-controller="Review"
+                          asp-action="Create"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="ProductId"
+                               value="@Model.ProductId" />
+
+                        <div class="form-group">
+                            <label for="OrderId">Select Delivered Order</label>
+                            <select id="OrderId" name="OrderId" required>
+                                <option value="">-- Select an order --</option>
+
+                                @foreach (var orderId in Model.EligibleOrderIds)
+                                {
+                                    <option value="@orderId">Order #@orderId</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="Rating">Rating</label>
+                            <select id="Rating" name="Rating" required>
+                                <option value="">-- Select rating --</option>
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Very Good</option>
+                                <option value="3">3 - Good</option>
+                                <option value="2">2 - Fair</option>
+                                <option value="1">1 - Poor</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="Comment">Your Comment</label>
+                            <textarea id="Comment"
+                                      name="Comment"
+                                      rows="4"
+                                      maxlength="1000"
+                                      required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn--primary">
+                            Submit Review
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p>You need an eligible delivered order to review this dish.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <p>
+                <a asp-controller="Account"
+                   asp-action="Login">Log in</a>
+                to write a review.
+            </p>
+        }
+    </section>
+
+
     <a class="menu-back" asp-action="Index">&larr; Back to menu</a>
 </div>

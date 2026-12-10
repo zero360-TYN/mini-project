@@ -2,21 +2,57 @@
     ViewBag.Title = "Admin Dashboard";
 }
 
-@section head {
-    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
-}
+<div class="admin-dashboard">
 
-<div class="order-page admin-page">
-    <header class="order-page__head">
-        <p class="order-page__eyebrow">Admin</p>
-        <h1 class="order-page__title">Admin dashboard</h1>
-        <p class="order-page__lede">Keep the kitchen queue moving and the delivery fleet ready.</p>
-    </header>
-
-    <div class="admin-page__actions">
-        <a class="btn btn--primary" asp-controller="Admin" asp-action="Orders">Manage orders</a>
-        <a class="btn btn--ghost" asp-controller="Admin" asp-action="OrderHistory">Order history</a>
-        <a class="btn btn--ghost" asp-controller="Admin" asp-action="Drivers">Manage drivers</a>
+    <div class="admin-dashboard__header">
+        <div>
+            <h1>Admin Dashboard</h1>
+            <p>Welcome back! Manage your Honkai Star food system here.</p>
+        </div>
     </div>
+
+    <div class="admin-dashboard__grid">
+
+        <a asp-controller="Admin" asp-action="Orders"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">🛒</div>
+            <h3>Order Management</h3>
+            <p>View and manage customer orders.</p>
+            <span>Manage Orders →</span>
+        </a>
+
+        <a asp-controller="Admin" asp-action="OrderHistory"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">📜</div>
+            <h3>Order History</h3>
+            <p>Review completed and cancelled orders.</p>
+            <span>View History →</span>
+        </a>
+
+        <a asp-controller="Admin" asp-action="Drivers"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">🛵</div>
+            <h3>Delivery Fleet</h3>
+            <p>Manage drivers and their active deliveries.</p>
+            <span>Manage Drivers →</span>
+        </a>
+
+        <a asp-controller="Menu" asp-action="Index"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">🍜</div>
+            <h3>Menu Management</h3>
+            <p>View available food and menu items.</p>
+            <span>View Menu →</span>
+        </a>
+
+        <a asp-controller="Review" asp-action="Index"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">⭐</div>
+            <h3>Review Management</h3>
+            <p>Manage customer feedback and ratings.</p>
+            <span>View Reviews →</span>
+        </a>
+
+    </div>
+
 </div>

@@ -1,0 +1,23 @@
+﻿@{
+    ViewBag.Title = "Email Test";
+}
+
+<h2>Gmail SMTP Test</h2>
+
+@if (TempData["Success"] != null)
+{
+    <p style="color: green;">
+        @TempData["Success"]
+    </p>
+}
+
+<p>Click the button below to send a test email to your configured Gmail address.</p>
+
+<form asp-controller="EmailTest"
+      asp-action="SendTestEmail"
+      method="post">
+
+    @Html.AntiForgeryToken()
+
+    <button type="submit">Send Test Email</button>
+</form>
