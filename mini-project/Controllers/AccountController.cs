@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,11 +14,16 @@ namespace mini_project.Controllers;
 {
     private readonly DB _db;
     private readonly IEmailService _emailService;
+    private readonly ILogger<AccountController> _logger;
 
-    public AccountController(DB db, IEmailService emailService)
+    public AccountController(
+        DB db,
+        IEmailService emailService,
+        ILogger<AccountController> logger)
     {
         _db = db;
         _emailService = emailService;
+        _logger = logger;
     }
 
     // ==============
@@ -246,8 +251,13 @@ namespace mini_project.Controllers;
 
             return RedirectToAction("ResetPassword", new { email });
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogError(
+                ex,
+                "Failed to send the password reset OTP email to {Email}.",
+                user.Email);
+
             // Invalidate the OTP if the email could not be sent.
             otpRecord.IsUsed = true;
             await _db.SaveChangesAsync();
