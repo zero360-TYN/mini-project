@@ -1,4 +1,3 @@
-```cshtml
 <header class="app-nav">
     @{
         var currentController = ViewContext.RouteData.Values["controller"] as string;
@@ -69,10 +68,6 @@
 
             <a class="app-nav__item app-nav__item--my-order @orderActive" asp-controller="Order" asp-action="Index">My Orders</a>
 
-            <a class="app-nav__avatar" href="#" aria-label="Your account">
-                <img class="avatar avatar--nav" src="~/images/user/user.png" alt="" />
-            </a>
-
             @if (User.IsInRole("Admin"))
             {
                 <a class="app-nav__item"
@@ -136,4 +131,3 @@
         </div>
     </div>
 </header>
-```

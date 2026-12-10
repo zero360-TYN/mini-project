@@ -1,4 +1,3 @@
-﻿```cshtml
 @{
     ViewBag.Title = "Admin Dashboard";
 }
@@ -22,6 +21,22 @@
             <span>Manage Orders →</span>
         </a>
 
+        <a asp-controller="Admin" asp-action="OrderHistory"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">📜</div>
+            <h3>Order History</h3>
+            <p>Review completed and cancelled orders.</p>
+            <span>View History →</span>
+        </a>
+
+        <a asp-controller="Admin" asp-action="Drivers"
+           class="admin-dashboard__card">
+            <div class="admin-dashboard__icon">🛵</div>
+            <h3>Delivery Fleet</h3>
+            <p>Manage drivers and their active deliveries.</p>
+            <span>Manage Drivers →</span>
+        </a>
+
         <a asp-controller="Menu" asp-action="Index"
            class="admin-dashboard__card">
             <div class="admin-dashboard__icon">🍜</div>
@@ -41,4 +56,3 @@
     </div>
 
 </div>
-```

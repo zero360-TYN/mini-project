@@ -726,15 +726,5 @@ public class AdminController : Controller
         {
             return TimeZoneInfo.Utc;
         }
-
-        order.OrderStatus = status;
-
-        await _db.SaveChangesAsync(ct);
-
-        TempData["Success"] = $"Order #{id} status updated successfully.";
-
-        return RedirectToAction(nameof(Orders));
     }
-}
-
 }
