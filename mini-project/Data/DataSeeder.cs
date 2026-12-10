@@ -32,7 +32,6 @@ public static class DataSeeder
     private const string AdminRole = "Admin";
 
     private const int CustomerCount = 24;
-    private const int AdminCount = 2;
     private const int CartCount = 8;
     private const int OrderCount = 40;
     private const int DriverCount = 6;
@@ -272,20 +271,19 @@ public static class DataSeeder
             users.Add(user);
         }
 
-        for (var index = 0; index < AdminCount; index++)
+        // Exactly one administrator is seeded. It uses the same credentials as
+        // the account created by AdminAccountInitializer on normal startup, so
+        // --seed and --reset never introduce a second admin.
+        var admin = new AppUser
         {
-            var isStoreAdmin = index == 0;
-            var user = new AppUser
-            {
-                Name = isStoreAdmin ? "Store Admin" : "Kitchen Manager",
-                Email = isStoreAdmin ? "admin@example.com" : "manager@example.com",
-                Role = AdminRole,
-                CreatedAt = now.AddDays(-faker.Random.Int(180, 400)),
-            };
+            Name = AdminAccountInitializer.DisplayName,
+            Email = AdminAccountInitializer.Email,
+            Role = AdminRole,
+            CreatedAt = now.AddDays(-faker.Random.Int(180, 400)),
+        };
 
-            user.PasswordHash = hasher.HashPassword(user, DemoPassword);
-            users.Add(user);
-        }
+        admin.PasswordHash = hasher.HashPassword(admin, AdminAccountInitializer.Password);
+        users.Add(admin);
 
         return users;
     }

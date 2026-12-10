@@ -51,14 +51,18 @@ if (seedMode)
     {
         var counts = await DataSeeder.SeedAsync(db, reset, randomSeed);
 
+        // The seeder already writes this account. Call the initializer anyway so
+        // the built-in admin definition lives in one place.
+        await AdminAccountInitializer.EnsureAdminAsync(db);
+
         Console.WriteLine($"Seeded fake data into the local database (random seed {randomSeed}).");
         foreach (var (table, rows) in counts)
         {
             Console.WriteLine($"  {table,-20} {rows,5}");
         }
 
-        // Customers are inserted before the two admin accounts, so the first
-        // user is always a usable demo customer.
+        // Customers are inserted before the admin account, so the first user is
+        // always a usable demo customer.
         var demoCustomerEmail = await db.AppUsers
             .AsNoTracking()
             .OrderBy(user => user.UserId)
@@ -67,8 +71,9 @@ if (seedMode)
 
         Console.WriteLine();
         Console.WriteLine($"Demo customer: {demoCustomerEmail ?? "(none)"}");
-        Console.WriteLine("Demo admins: admin@example.com and manager@example.com");
-        Console.WriteLine($"Password for every seeded account: {DataSeeder.DemoPassword}");
+        Console.WriteLine($"Demo customer password: {DataSeeder.DemoPassword}");
+        Console.WriteLine($"Admin account: {AdminAccountInitializer.Email}");
+        Console.WriteLine($"Admin password: {AdminAccountInitializer.Password}");
     }
     catch (InvalidOperationException ex)
     {
@@ -86,6 +91,14 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DB>();
     await db.Database.MigrateAsync();
+
+    // Make sure the built-in administrator exists after every database
+    // initialization. This is development data, but it is required for the
+    // /Admin pages and the README credentials to work on a fresh checkout.
+    if (await AdminAccountInitializer.EnsureAdminAsync(db))
+    {
+        Console.WriteLine($"Created admin account: {AdminAccountInitializer.Email}");
+    }
 }
 
 app.UseHttpsRedirection();

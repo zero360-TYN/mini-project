@@ -78,7 +78,7 @@ The HTTPS profile uses `https://localhost:7045` and `http://localhost:5200`.
 dotnet run --project mini-project -- --seed --reset
 ```
 
-`--seed` runs `DataSeeder` (Bogus) against the local SQLite database and prints a per-table row count plus a demo customer e-mail. `--reset` clears the seeded business tables first; omit it on an empty database. Add `--random-seed 12345` to repeat the generated names and order mix (timestamps are relative to the run). All seeded accounts use the password `Seed@12345`; the admins are `admin@example.com` and `manager@example.com`. Stop any running instance of the app before seeding, because SQLite needs exclusive access to switch journal modes. This is an explicit developer command only: normal application startup never inserts business data.
+`--seed` runs `DataSeeder` (Bogus) against the local SQLite database and prints a per-table row count plus a demo customer e-mail. `--reset` clears the seeded business tables first; omit it on an empty database. Add `--random-seed 12345` to repeat the generated names and order mix (timestamps are relative to the run). Seeded customers use the password `Seed@12345`; the single administrator is `admin@honkai.food.local` / `admin@1234` and is also created automatically on normal startup by `AdminAccountInitializer`. Stop any running instance of the app before seeding, because SQLite needs exclusive access to switch journal modes. Apart from the built-in administrator, normal application startup never inserts business data.
 
 Database connection (`appsettings.json`):
 
@@ -319,7 +319,8 @@ VM rules:
 - Do not delete and recreate `Migrations/` just to "fix" a local database; existing migrations are shared history.
 - Without user confirmation, do not run `database update`, `drop database`, or any data wipe against a non-local database.
 - Use `HasData` for seed data and include it in a migration. Do not silently insert business data on startup in `Program.cs`.
-- Exception for local development: `dotnet run --project mini-project -- --seed` calls `Data/DataSeeder.cs` to generate disposable fake data on demand. It is opt-in, never runs on startup, and does not replace `HasData` for reference data shipped with a migration.
+- Exception: `AdminAccountInitializer.EnsureAdminAsync` idempotently creates the single built-in administrator (`admin@honkai.food.local`) after migrations, so a fresh checkout can sign in to `/Admin`. It must never create duplicates or overwrite an existing password.
+- Exception for local development: `dotnet run --project mini-project -- --seed` calls `Data/DataSeeder.cs` to generate disposable fake data on demand. It is opt-in and does not replace `HasData` for reference data shipped with a migration.
 
 ---
 
