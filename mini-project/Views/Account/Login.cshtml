@@ -1,64 +1,100 @@
-﻿@model LoginVM
+@model LoginVM
 
 @{
     ViewData["Title"] = "Login";
 }
 
-<h2>Login</h2>
-
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">
-        @TempData["Success"]
-    </div>
+@section head {
+    <link rel="stylesheet" href="~/css/pages/account.css" asp-append-version="true" />
 }
 
-<form asp-controller="Account"
-      asp-action="Login"
-      method="post">
+<div class="account-page">
 
-    @Html.AntiForgeryToken()
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <aside class="account-aside">
+        <a class="account-aside__brand" asp-controller="Home" asp-action="Index" aria-label="Honkai Star food home">
+            <span class="account-aside__logo-tile">
+                <img src="~/images/logo.png" alt="" />
+            </span>
+            <span class="account-aside__brand-name">Honkai Star food</span>
+        </a>
 
-    <div class="form-group mb-3">
-        <label asp-for="Email"></label>
-        <input asp-for="Email" class="form-control"/>
-        <span asp-validation-for="Email" class="text-danger"></span>
-    </div>
+        <div class="account-aside__body">
+            <p class="account-aside__eyebrow">Jalan Ampang kitchen</p>
+            <h2 class="account-aside__title">Dinner is a few clicks away.</h2>
+            <p class="account-aside__text">
+                Wok-fried favourites, delivered hot across Kuala Lumpur.
+                Log in to pick up where you left off.
+            </p>
 
-    <div class="form-group mb-3">
-        <label asp-for="Password"></label>
-        <input asp-for="Password" class="form-control"/>
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
+            <ul class="account-aside__list">
+                <li>25&ndash;40 minute delivery</li>
+                <li>Live rider tracking</li>
+                <li>Saved addresses at checkout</li>
+            </ul>
+        </div>
 
-    <div class="form-check mb-3">
-        <input asp-for="RememberMe" class="form-check-input" />
-        <label asp-for="RememberMe" class="form-check-label">
-         Remember Me
-        </label>
-    </div>
+        <p class="account-aside__foot">Open daily &middot; 11:00&ndash;22:00</p>
+    </aside>
 
-    <button type="submit" class="btn btn-primary">
-        Login
-    </button>
+    <section class="account-card" aria-labelledby="account-title">
+        <header class="account-head">
+            <p class="account-head__eyebrow">Account</p>
+            <h1 class="account-head__title" id="account-title">Welcome back</h1>
+            <p class="account-head__subtitle">Log in to order, track deliveries and manage your addresses.</p>
+        </header>
 
-</form>
+        @if (TempData["Success"] != null)
+        {
+            <div class="account-alert account-alert--success" role="status">@TempData["Success"]</div>
+        }
 
-<p class="mt-3">
-    Don't have an account?
-    <a asp-controller="Account" asp-action="Register">
-        Register here
-    </a>
-</p>
+        <form class="account-form"
+              asp-controller="Account"
+              asp-action="Login"
+              method="post">
 
-<p>
-    <a asp-controller="Account"
-       asp-action="ForgotPassword">
-        Forgot Password?
-    </a>
-</p>
+            @Html.AntiForgeryToken()
 
-@section foot {
-    <partial name="_ValidationScriptsPartial"/>
-}
+            <div asp-validation-summary="ModelOnly" class="account-alert account-alert--error"></div>
+
+            <div class="account-field">
+                <label class="account-field__label" asp-for="Email">Email</label>
+                <input class="account-field__control"
+                       asp-for="Email"
+                       type="email"
+                       autocomplete="email"
+                       placeholder="you@example.com" />
+                <span class="account-field__error" asp-validation-for="Email"></span>
+            </div>
+
+            <div class="account-field">
+                <label class="account-field__label" asp-for="Password">Password</label>
+                <input class="account-field__control"
+                       asp-for="Password"
+                       autocomplete="current-password"
+                       placeholder="Enter your password" />
+                <span class="account-field__error" asp-validation-for="Password"></span>
+            </div>
+
+            <div class="account-form__row">
+                <label class="account-check">
+                    <input class="account-check__input" asp-for="RememberMe" />
+                    <span>Remember me</span>
+                </label>
+
+                <a class="account-form__link" asp-controller="Account" asp-action="ForgotPassword">
+                    Forgot password?
+                </a>
+            </div>
+
+            <button class="btn btn--primary account-form__submit" type="submit">Log in</button>
+        </form>
+
+        <div class="account-card__foot">
+            <p class="account-card__note">
+                New here? <a asp-controller="Account" asp-action="Register">Create an account</a>
+            </p>
+        </div>
+    </section>
+
+</div>

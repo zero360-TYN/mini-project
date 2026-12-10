@@ -27,6 +27,9 @@
     --text-body: #4B4463;
     --text-muted: #8B85A0;
     --text-inverse: #FFFFFF;
+    /* ===== feedback ===== */
+    --danger-600: #B42318;
+    --danger-100: #FEE4E2;
     /* ===== spacing ===== */
     --space-1: 4px;
     --space-2: 8px;
@@ -39,6 +42,6 @@
     --radius-lg: 12px;
     /* ===== layout ===== */
     --container-wide: 1600px;
-    --nav-height: 100px;
+    --nav-height: 76px;
     --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }

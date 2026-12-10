@@ -1,21 +1,29 @@
+@using System.Security.Claims
+@{
+    var currentController = ViewContext.RouteData.Values["controller"] as string;
+
+    var homeActive = string.Equals(
+        currentController, "Home", StringComparison.OrdinalIgnoreCase)
+        ? "app-nav__link--active"
+        : null;
+
+    var menuActive = string.Equals(
+        currentController, "Menu", StringComparison.OrdinalIgnoreCase)
+        ? "app-nav__link--active"
+        : null;
+    var orderActive = string.Equals(currentController, "Order", StringComparison.OrdinalIgnoreCase)
+        ? "app-nav__item--active"
+        : null;
+
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var displayName = string.IsNullOrWhiteSpace(User.Identity?.Name)
+        ? "Customer"
+        : User.Identity!.Name!;
+    var email = User.FindFirstValue(ClaimTypes.Email);
+    var roleLabel = User.IsInRole("Admin") ? "Admin" : "Customer";
+}
+
 <header class="app-nav">
-    @{
-        var currentController = ViewContext.RouteData.Values["controller"] as string;
-
-        var homeActive = string.Equals(
-            currentController, "Home", StringComparison.OrdinalIgnoreCase)
-            ? "app-nav__link--active"
-            : null;
-
-        var menuActive = string.Equals(
-            currentController, "Menu", StringComparison.OrdinalIgnoreCase)
-            ? "app-nav__link--active"
-            : null;
-        var orderActive = string.Equals(currentController, "Order", StringComparison.OrdinalIgnoreCase)
-            ? "app-nav__item--active"
-            : null;
-    }
-
     <div class="container-wide app-nav__inner">
 
         <div class="app-nav__left">
@@ -46,10 +54,6 @@
                    asp-controller="Menu"
                    asp-action="Index">Menu</a>
 
-                <a class="app-nav__link" href="#">Deals</a>
-
-                <a class="app-nav__link" href="#">About</a>
-
             </nav>
         </div>
 
@@ -77,57 +81,154 @@
                 </a>
             }
 
-            <!-- Account Dropdown -->
-            <details class="app-nav__account">
+            <!-- Account modal -->
+            <button class="app-nav__avatar"
+                    type="button"
+                    data-account-open
+                    aria-haspopup="dialog"
+                    aria-controls="account-dialog"
+                    aria-label="Open your account">
 
-                <summary class="app-nav__avatar"
-                         aria-label="Account menu"
-                         title="Account">
+                <img class="avatar avatar--nav"
+                     src="~/images/user/user.png"
+                     alt="" />
 
-                    <img class="avatar avatar--nav"
-                         src="~/images/user/user.png"
-                         alt="Account" />
-
-                </summary>
-
-                <div class="app-nav__account-menu">
-
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <div class="app-nav__account-name">
-                            Hello, @User.Identity.Name
-                        </div>
-
-                        <form asp-controller="Account"
-                              asp-action="Logout"
-                              method="post">
-
-                            @Html.AntiForgeryToken()
-
-                            <button type="submit"
-                                    class="app-nav__account-logout">
-                                Logout
-                            </button>
-
-                        </form>
-                    }
-                    else
-                    {
-                        <a asp-controller="Account"
-                           asp-action="Login">
-                            Login
-                        </a>
-
-                        <a asp-controller="Account"
-                           asp-action="Register">
-                            Register
-                        </a>
-                    }
-
-                </div>
-
-            </details>
+            </button>
 
         </div>
     </div>
+
+    <dialog class="account-modal" id="account-dialog" aria-labelledby="account-modal-title">
+
+        <div class="account-modal__banner">
+            <span class="account-modal__banner-spark" aria-hidden="true">&#10022;</span>
+            <span class="account-modal__banner-spark account-modal__banner-spark--small" aria-hidden="true">&#10022;</span>
+
+            <form method="dialog" class="account-modal__close-form">
+                <button class="account-modal__close" type="submit" aria-label="Close account dialog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="m6 6 12 12M18 6 6 18" />
+                    </svg>
+                </button>
+            </form>
+
+            <span class="account-modal__avatar">
+                <img src="~/images/user/user.png" alt="" />
+            </span>
+        </div>
+
+        <div class="account-modal__body">
+
+            <div class="account-modal__identity">
+                <p class="account-modal__eyebrow">
+                    @(isAuthenticated ? "Signed in as" : "Welcome to Honkai Star food")
+                </p>
+                <h2 class="account-modal__name" id="account-modal-title">
+                    @(isAuthenticated ? displayName : "Your account")
+                </h2>
+
+                @if (isAuthenticated && !string.IsNullOrWhiteSpace(email))
+                {
+                    <p class="account-modal__email">@email</p>
+                }
+                else if (!isAuthenticated)
+                {
+                    <p class="account-modal__email">
+                        Log in to order, save delivery addresses and track every delivery.
+                    </p>
+                }
+            </div>
+
+            @if (isAuthenticated)
+            {
+                <span class="account-modal__role">@roleLabel</span>
+
+                <nav class="account-modal__links" aria-label="Account links">
+
+                    <a class="account-modal__link" asp-controller="Order" asp-action="Index">
+                        <span class="account-modal__link-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 7h14l-1.2 12.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3Z" />
+                                <path d="M9 7V6a3 3 0 0 1 6 0v1" />
+                            </svg>
+                        </span>
+                        <span class="account-modal__link-body">
+                            <span class="account-modal__link-title">My orders</span>
+                            <span class="account-modal__link-note">Track live deliveries and past orders</span>
+                        </span>
+                        <span class="account-modal__link-arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+
+                    <a class="account-modal__link" asp-controller="Address" asp-action="Index">
+                        <span class="account-modal__link-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z" />
+                                <circle cx="12" cy="10" r="2.6" />
+                            </svg>
+                        </span>
+                        <span class="account-modal__link-body">
+                            <span class="account-modal__link-title">Saved addresses</span>
+                            <span class="account-modal__link-note">Manage where we deliver your food</span>
+                        </span>
+                        <span class="account-modal__link-arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+
+                    <a class="account-modal__link" asp-controller="Cart" asp-action="Index">
+                        <span class="account-modal__link-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 4h2l2.4 10.2a1.6 1.6 0 0 0 1.6 1.3h8.2a1.6 1.6 0 0 0 1.6-1.3L21 7H6" />
+                                <circle cx="9.5" cy="19.5" r="1.2" />
+                                <circle cx="17.5" cy="19.5" r="1.2" />
+                            </svg>
+                        </span>
+                        <span class="account-modal__link-body">
+                            <span class="account-modal__link-title">Your cart</span>
+                            <span class="account-modal__link-note">Review your dishes before checkout</span>
+                        </span>
+                        <span class="account-modal__link-arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="account-modal__link" asp-controller="Admin" asp-action="Index">
+                            <span class="account-modal__link-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="4" y="4" width="16" height="16" rx="3" />
+                                    <path d="M4 10h16M10 10v10" />
+                                </svg>
+                            </span>
+                            <span class="account-modal__link-body">
+                                <span class="account-modal__link-title">Admin dashboard</span>
+                                <span class="account-modal__link-note">Orders, menu, drivers and reviews</span>
+                            </span>
+                            <span class="account-modal__link-arrow" aria-hidden="true">&rarr;</span>
+                        </a>
+                    }
+                </nav>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post"
+                      class="account-modal__logout-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="account-modal__logout">Logout</button>
+                </form>
+            }
+            else
+            {
+                <ul class="account-modal__benefits">
+                    <li>Order in a few taps and reorder your favourites.</li>
+                    <li>Save delivery addresses for faster checkout.</li>
+                    <li>Follow your rider on the live map.</li>
+                </ul>
+
+                <div class="account-modal__guest-actions">
+                    <a class="btn btn--primary" asp-controller="Account" asp-action="Login">Log in</a>
+                    <a class="btn btn--ghost" asp-controller="Account" asp-action="Register">Create account</a>
+                </div>
+            }
+        </div>
+    </dialog>
 </header>

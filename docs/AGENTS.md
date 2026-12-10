@@ -25,7 +25,7 @@
 | Business | Food ordering: menu, cart, checkout, payment/billing, delivery addresses, Google Maps delivery tracking, order reviews |
 | Brand | Honkai Star food — kitchen on Jalan Ampang, delivering across Kuala Lumpur |
 | Audience | Local customers in Kuala Lumpur; later delivery drivers and admins |
-| Current stage | Layout and design system are in place; the home page is still a style-verification page; business modules are not implemented |
+| Current stage | Layout and design system are in place; the public home page is implemented; business modules are implemented and in UI polish |
 | Authentication | Not implemented yet (`USER`, `OTP_VERIFICATION` are planned in the ERD) |
 | Payments | Implemented: cash on delivery (admin updates order status) and card via Stripe Checkout; see [Module-payment.md](Module-payment.md) |
 
@@ -382,12 +382,16 @@ Definition of Done:
 
 These are facts about the current codebase, not completed capabilities:
 
-- `Views/Home/Index.cshtml` is still a style-verification page (buttons, purple navigation, background color), not the final home page.
-- `HomeController.Index()` builds a `SampleVM` but calls `return View();`, so the view receives no model. Fix this to `return View(vm);` when touching that page.
-- Most navigation and footer links are `#` placeholders. Home, Menu, Cart and My Orders now resolve to real pages; Deals and About still have no page behind them.
-- `wwwroot/css/pages/home.css` is not referenced by the layout or the page yet.
+- `Views/Home/Index.cshtml` is the public storefront (hero, category grid, featured dishes, how-it-works and closing call to action). It is bound to `HomeIndexVM` and loads `wwwroot/css/pages/home.css` through its `head` section.
+- `HomeController.Index()` queries the available menu: up to four featured dishes (most reviewed first, with per-dish review counts and averages), category counts, the available dish total and the storefront-wide review average. Empty database states fall back to an "empty kitchen" panel.
+- Navigation no longer exposes links with no page behind them (`Deals` and `About` were removed). Remaining placeholder links live only in the footer.
+- The navigation avatar opens a native `<dialog>` account modal (`wwwroot/js/app.js`) with the signed-in name, e-mail, role, account shortcuts and logout, or login/register prompts for guests. It replaces the old `<details>` dropdown, closes on Escape, backdrop click and the close button, and locks page scroll while open.
+- The footer is a compact variant of `docs/ui/footer.png`; the flex page shell plus `min-height: 100dvh` keeps it pinned to the bottom of short pages.
+- The navigation is 76px tall (`--nav-height`) with a 44px logo tile, 16px links and a 40px avatar. Shared navigation styles live in `wwwroot/css/layout/_nav.css`; the avatar size is set by `.avatar--nav` in `wwwroot/css/components/_avatar.css`.
+- The navigation location pill has explicit empty states: guests see `Set location` and signed-in customers without a saved address see `Add address`, both with the outlined `location-pill--empty` style. Only real selections render `postcode · city`; the component never invents a default address.
+- All account views (`Views/Account/`) share `wwwroot/css/pages/account.css`: a split brand panel plus form card, vertically centred in the page shell. Login, register, forgot-password, reset-password and access-denied use the same field, alert and validation classes, with error colours from the `--danger-*` tokens.
 - `TestingController` sets `ViewBag.apikey` while the view reads `ViewBag.ApiKey`. Dynamic `ViewBag` lookup is case-insensitive, so it works, but new code should standardize on `ViewBag.ApiKey`.
-- `wwwroot/js/app.js` is currently empty.
+- `wwwroot/js/app.js` holds the site-wide account-modal script; page-specific behaviour lives in its own file.
 - There is no order state machine or test project.
 - All ERD entities exist in code (`AppUser`, `Address`, `OtpVerification`, `Category`, `Product`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`, `Driver`, `Delivery`, `TrackingLocation`, `Review`), but no migration covers the business tables yet; the auth tables are the only migrated business tables.
 - `AppUser` is mapped by convention to the `AppUsers` table (the ERD calls it `USER`). `Address.UserId`, `Cart.UserId`, `Order.UserId`, and `Review.UserId` are real FKs to `AppUsers`.

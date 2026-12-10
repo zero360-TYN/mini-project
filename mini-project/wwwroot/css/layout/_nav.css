@@ -14,14 +14,14 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 40px;
+        gap: 32px;
         height: var(--nav-height);
     }
 
     .app-nav__left {
         display: flex;
         align-items: center;
-        gap: 38px;
+        gap: 28px;
         min-width: 0;
     }
 
@@ -29,7 +29,7 @@
     .app-nav__brand {
         display: inline-flex;
         align-items: center;
-        gap: 37px;
+        gap: 12px;
         flex-shrink: 0;
         color: var(--white-0);
     }
@@ -41,10 +41,10 @@
     .app-nav__logo-tile {
         display: block;
         flex-shrink: 0;
-        width: 56px;
-        height: 56px;
-        padding: 4px;
-        border-radius: var(--radius-lg);
+        width: 44px;
+        height: 44px;
+        padding: 3px;
+        border-radius: 10px;
         background: var(--white-0);
     }
 
@@ -56,7 +56,7 @@
 
     .app-nav__brand-name {
         color: inherit;
-        font-size: 27px;
+        font-size: 22px;
         font-weight: 700;
         line-height: 1.2;
         letter-spacing: 0;
@@ -67,18 +67,18 @@
     .app-nav__links {
         display: flex;
         align-items: center;
-        gap: 35px;
+        gap: 28px;
     }
 
     .app-nav__link {
         display: inline-flex;
         align-items: center;
-        padding: 2px 0 8px;
+        padding: 2px 0 6px;
         border-bottom: 2px solid transparent;
         color: var(--lavender-300);
-        font-size: 20px;
+        font-size: 16px;
         font-weight: 500;
-        line-height: 20px;
+        line-height: 1.25;
         white-space: nowrap;
         transition: color 0.2s ease, border-color 0.2s ease;
     }
@@ -96,13 +96,13 @@
     .app-nav__right {
         display: flex;
         align-items: center;
-        gap: 30px;
+        gap: 22px;
         flex-shrink: 0;
     }
 
     .app-nav__item {
         color: var(--lavender-300);
-        font-size: 20px;
+        font-size: 16px;
         font-weight: 500;
         line-height: 1;
         white-space: nowrap;
@@ -120,9 +120,9 @@
     .app-nav__cart {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         color: var(--lavender-300);
-        font-size: 20px;
+        font-size: 16px;
         font-weight: 500;
         line-height: 1;
         white-space: nowrap;
@@ -137,12 +137,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
+        width: 24px;
+        height: 24px;
         border-radius: 50%;
         background: var(--yellow-400);
         color: var(--purple-900);
-        font-size: 16px;
+        font-size: 13px;
         font-weight: 700;
         line-height: 1;
     }
@@ -150,18 +150,33 @@
     .app-nav__avatar {
         display: inline-flex;
         flex-shrink: 0;
+        padding: 0;
+        border: 0;
         border-radius: 50%;
+        background: transparent;
+        line-height: 0;
+        cursor: pointer;
+        transition: transform 0.18s ease;
+    }
+
+    .app-nav__avatar:hover {
+        transform: translateY(-2px);
+    }
+
+    .app-nav__avatar:focus-visible {
+        outline: 2px solid var(--yellow-400);
+        outline-offset: 3px;
     }
 
     /* ----- delivery location selector ----- */
     .location-pill {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
-        height: 58px;
-        padding: 0 11px 0 18px;
+        gap: 8px;
+        height: 46px;
+        padding: 0 9px 0 14px;
         border: 0;
-        border-radius: 10px;
+        border-radius: 8px;
         background: var(--purple-800);
         color: var(--white-0);
         font-family: inherit;
@@ -174,10 +189,26 @@
         background: #4c2b98;
     }
 
+    /* No saved address yet: an outlined, action-coloured button instead of
+       pretending the customer already has a delivery location. */
+    .location-pill--empty {
+        border: 1px dashed var(--lavender-500);
+        background: transparent;
+    }
+
+    .location-pill--empty:hover {
+        border-color: var(--yellow-400);
+        background: rgba(67, 36, 138, 0.65);
+    }
+
+    .location-pill--empty .location-pill__value {
+        color: var(--yellow-400);
+    }
+
     .location-pill__icon {
         flex-shrink: 0;
-        width: 24px;
-        height: 24px;
+        width: 20px;
+        height: 20px;
         color: var(--yellow-400);
     }
 
@@ -185,31 +216,31 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 1px;
+        gap: 0;
         min-width: 0;
     }
 
     .location-pill__label {
         color: var(--lavender-400);
-        font-size: 13px;
+        font-size: 11px;
         font-weight: 400;
-        line-height: 16px;
+        line-height: 14px;
     }
 
     .location-pill__value {
         color: var(--white-0);
-        font-size: 17px;
+        font-size: 14px;
         font-weight: 600;
-        line-height: 21px;
+        line-height: 18px;
         letter-spacing: 0;
         white-space: nowrap;
     }
 
     .location-pill__chevron {
         flex-shrink: 0;
-        width: 18px;
-        height: 18px;
-        margin-left: 8px;
+        width: 15px;
+        height: 15px;
+        margin-left: 4px;
         color: var(--lavender-400);
     }
 
@@ -219,19 +250,19 @@
     @media (max-width: 1320px) {
         .app-nav__inner,
         .app-nav__left {
-            gap: 28px;
-        }
-
-        .app-nav__brand {
             gap: 24px;
         }
 
+        .app-nav__brand {
+            gap: 12px;
+        }
+
         .app-nav__links {
-            gap: 28px;
+            gap: 22px;
         }
 
         .app-nav__right {
-            gap: 22px;
+            gap: 18px;
         }
 
         /* compact selector keeps the address visible on laptops */
@@ -249,57 +280,324 @@
         .app-nav__item--my-order {
             display: none;
         }
+    }
 
-        . /* Account dropdown */
-        .app-nav__account {
-            position: relative;
+    /* =========================================================
+       Account modal
+       Opened from the avatar button in the navigation.
+       ========================================================= */
+    .account-modal {
+        width: 420px;
+        max-width: calc(100vw - 48px);
+        padding: 0;
+        border: 0;
+        border-radius: 24px;
+        background: var(--white-0);
+        color: var(--text-body);
+        box-shadow: 0 34px 90px rgba(17, 6, 44, 0.48);
+        overflow: hidden;
+    }
+
+    .account-modal::backdrop {
+        background: rgba(24, 8, 52, 0.58);
+        backdrop-filter: blur(3px);
+    }
+
+    .account-modal[open] {
+        animation: account-modal-in 0.22s ease-out;
+    }
+
+    @keyframes account-modal-in {
+        from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.97);
         }
 
-        .app-nav__account summary {
-            list-style: none;
-            cursor: pointer;
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
         }
+    }
 
-            .app-nav__account summary::-webkit-details-marker {
-                display: none;
-            }
+    .account-modal__banner {
+        position: relative;
+        height: 96px;
+        background:
+            radial-gradient(circle at 84% 12%, rgba(250, 204, 21, 0.2), transparent 42%),
+            linear-gradient(140deg, var(--purple-700), var(--purple-900));
+        overflow: visible;
+    }
 
-        .app-nav__account-menu {
-            position: absolute;
-            top: calc(100% + 12px);
-            right: 0;
-            min-width: 180px;
-            padding: 12px;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-            z-index: 1000;
-        }
+    .account-modal__banner-spark {
+        position: absolute;
+        top: 22px;
+        left: 30px;
+        color: var(--yellow-400);
+        font-size: 20px;
+        line-height: 1;
+        opacity: 0.9;
+    }
 
-            .app-nav__account-menu a,
-            .app-nav__account-logout {
-                display: block;
-                width: 100%;
-                padding: 10px 12px;
-                color: #32145f;
-                text-decoration: none;
-                text-align: left;
-                border: none;
-                border-radius: 6px;
-                background: transparent;
-                font: inherit;
-                cursor: pointer;
-            }
+    .account-modal__banner-spark--small {
+        top: 58px;
+        left: 58px;
+        color: var(--lavender-400);
+        font-size: 12px;
+    }
 
-                .app-nav__account-menu a:hover,
-                .app-nav__account-logout:hover {
-                    background: #eee5ff;
-                }
+    .account-modal__close-form {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        z-index: 2;
+        margin: 0;
+    }
 
-        .app-nav__account-name {
-            padding: 10px 12px;
-            color: #777;
-            border-bottom: 1px solid #eee;
-            margin-bottom: 5px;
-        }
+    .account-modal__close {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--white-0);
+        cursor: pointer;
+        transition: background 0.18s ease;
+    }
+
+    .account-modal__close:hover {
+        background: rgba(255, 255, 255, 0.22);
+        color: var(--white-0);
+    }
+
+    .account-modal__close svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .account-modal__avatar {
+        position: absolute;
+        bottom: -38px;
+        left: 50%;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 80px;
+        height: 80px;
+        padding: 4px;
+        border-radius: 50%;
+        background: var(--white-0);
+        box-shadow: 0 12px 24px rgba(46, 16, 101, 0.22);
+        overflow: hidden;
+        transform: translateX(-50%);
+    }
+
+    .account-modal__avatar img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .account-modal__body {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 50px 24px 24px;
+    }
+
+    .account-modal__identity {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        text-align: center;
+    }
+
+    .account-modal__eyebrow {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .account-modal__name {
+        margin: 0;
+        color: var(--text-strong);
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .account-modal__email {
+        max-width: 300px;
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 12px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .account-modal__role {
+        align-self: center;
+        margin-top: -6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--purple-100);
+        color: var(--purple-700);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .account-modal__links {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .account-modal__link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        border-radius: 12px;
+        color: var(--text-body);
+        transition: background 0.18s ease;
+    }
+
+    .account-modal__link:hover {
+        background: var(--white-2);
+        color: var(--text-body);
+    }
+
+    .account-modal__link-icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--white-2);
+        color: var(--purple-700);
+    }
+
+    .account-modal__link:hover .account-modal__link-icon {
+        background: var(--purple-100);
+    }
+
+    .account-modal__link-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .account-modal__link-body {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+    }
+
+    .account-modal__link-title {
+        color: var(--text-strong);
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .account-modal__link-note {
+        color: var(--text-muted);
+        font-size: 11.5px;
+        line-height: 1.4;
+    }
+
+    .account-modal__link-arrow {
+        margin-left: auto;
+        color: var(--lavender-500);
+        font-size: 14px;
+        line-height: 1;
+        transition: transform 0.18s ease, color 0.18s ease;
+    }
+
+    .account-modal__link:hover .account-modal__link-arrow {
+        color: var(--purple-600);
+        transform: translateX(3px);
+    }
+
+    .account-modal__logout-form {
+        margin: 0;
+    }
+
+    .account-modal__logout {
+        display: block;
+        width: 100%;
+        padding: 11px 14px;
+        border: 1px solid var(--purple-100);
+        border-radius: 12px;
+        background: var(--white-0);
+        color: var(--purple-700);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .account-modal__logout:hover {
+        border-color: var(--yellow-300);
+        background: var(--yellow-100);
+        color: var(--purple-900);
+    }
+
+    .account-modal__benefits {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 16px;
+        border-radius: 14px;
+        background: var(--white-2);
+        color: var(--text-body);
+        font-size: 12.5px;
+        line-height: 1.5;
+        list-style: none;
+    }
+
+    .account-modal__benefits li {
+        position: relative;
+        padding-left: 20px;
+    }
+
+    .account-modal__benefits li::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 2px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--yellow-400);
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2);
+    }
+
+    .account-modal__guest-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .account-modal__guest-actions .btn {
+        flex: 1;
+        padding: 11px 14px;
+        text-align: center;
+    }
+
+    body:has(dialog[open]) {
+        overflow: hidden;
+    }
 }

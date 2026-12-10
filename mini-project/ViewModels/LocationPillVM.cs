@@ -10,15 +10,35 @@ public class LocationPillVM
 
     public int? SelectedAddressId { get; set; }
 
-    public string Postcode { get; set; } = "50450";
+    public string Postcode { get; set; } = string.Empty;
 
-    public string City { get; set; } = "Kuala Lumpur";
+    public string City { get; set; } = string.Empty;
 
     public IReadOnlyList<AddressOptionVM> Addresses { get; set; } = [];
 
-    public string DisplayValue => string.IsNullOrWhiteSpace(Postcode)
-        ? City
-        : $"{Postcode} \u00b7 {City}";
+    public string DisplayValue
+    {
+        get
+        {
+            // Never show a fake address: guests are asked to set a location and
+            // signed-in customers without a saved address are asked to add one.
+            if (!IsAuthenticated)
+            {
+                return "Set location";
+            }
+
+            if (!HasAddresses || string.IsNullOrWhiteSpace(City))
+            {
+                return "Add address";
+            }
+
+            return string.IsNullOrWhiteSpace(Postcode)
+                ? City
+                : $"{Postcode} \u00b7 {City}";
+        }
+    }
 
     public bool HasAddresses => Addresses.Count > 0;
+
+    public bool IsEmpty => !HasAddresses;
 }

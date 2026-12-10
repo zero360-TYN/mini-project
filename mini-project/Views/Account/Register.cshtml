@@ -1,56 +1,102 @@
-﻿@model mini_project.ViewModels.RegisterVM
+@model RegisterVM
+
 @{
     ViewData["Title"] = "Register";
 }
 
-<h2>Create an Account</h2>
-
-<form asp-controller="Account"
-      asp-action="Register"
-      method="post">
-  
-      @Html.AntiForgeryToken()
-
-      <div asp-validation-summary="ModelOnly"
-           class="text-danger"><</div>
-
-           <div class="mb-3">
-               <label asp-for="Name" class="form-label"></label>
-               <input asp-for="Name" class="form-control" placeholder="Enter your name" />
-               <span asp-validation-for="Name" class="text-danger"></span>
-           </div>
-
-           <div class="mb-3">
-               <label asp-for="Email" class="form-label"></label>
-               <input asp-for="Email" class="form-control" placeholder="Enter your email" />
-               <span asp-validation-for="Email" class="text-danger"></span>
-           </div>
-
-        <div class="mb-3">
-            <label asp-for="Password" class="form-label"></label>
-            <input asp-for="Password" class="form-control" placeholder="Enter your Password" />
-            <span asp-validation-for="Password" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="ConfirmPassword" class="form-label"></label>
-            <input asp-for="ConfirmPassword" class="form-control" placeholder="Please confirm your password" />
-            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">
-            Register
-        </button>
-
-        <p class="mt-3">
-            Already have an account?
-            <a asp-controller="Account" asp-action="Login">
-                Login here
-            </a>
-        </p>
-
-  </form>
-
-@section foot {
-    <partial name="_ValidationScriptsPartial" />
+@section head {
+    <link rel="stylesheet" href="~/css/pages/account.css" asp-append-version="true" />
 }
+
+<div class="account-page">
+
+    <aside class="account-aside">
+        <a class="account-aside__brand" asp-controller="Home" asp-action="Index" aria-label="Honkai Star food home">
+            <span class="account-aside__logo-tile">
+                <img src="~/images/logo.png" alt="" />
+            </span>
+            <span class="account-aside__brand-name">Honkai Star food</span>
+        </a>
+
+        <div class="account-aside__body">
+            <p class="account-aside__eyebrow">Join the table</p>
+            <h2 class="account-aside__title">Your next favourite dish is waiting.</h2>
+            <p class="account-aside__text">
+                Create an account to save addresses, reorder favourites
+                and follow every delivery to your door.
+            </p>
+
+            <ul class="account-aside__list">
+                <li>Faster checkout with saved addresses</li>
+                <li>Order history and one-tap reorders</li>
+                <li>Live map tracking for every rider</li>
+            </ul>
+        </div>
+
+        <p class="account-aside__foot">Kuala Lumpur &middot; since 2019</p>
+    </aside>
+
+    <section class="account-card" aria-labelledby="account-title">
+        <header class="account-head">
+            <p class="account-head__eyebrow">Create account</p>
+            <h1 class="account-head__title" id="account-title">Join Honkai Star food</h1>
+            <p class="account-head__subtitle">It only takes a minute. All fields are required.</p>
+        </header>
+
+        <form class="account-form"
+              asp-controller="Account"
+              asp-action="Register"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="account-alert account-alert--error"></div>
+
+            <div class="account-field">
+                <label class="account-field__label" asp-for="Name">Full name</label>
+                <input class="account-field__control"
+                       asp-for="Name"
+                       autocomplete="name"
+                       placeholder="Enter your name" />
+                <span class="account-field__error" asp-validation-for="Name"></span>
+            </div>
+
+            <div class="account-field">
+                <label class="account-field__label" asp-for="Email">Email</label>
+                <input class="account-field__control"
+                       asp-for="Email"
+                       type="email"
+                       autocomplete="email"
+                       placeholder="you@example.com" />
+                <span class="account-field__error" asp-validation-for="Email"></span>
+            </div>
+
+            <div class="account-field">
+                <label class="account-field__label" asp-for="Password">Password</label>
+                <input class="account-field__control"
+                       asp-for="Password"
+                       autocomplete="new-password"
+                       placeholder="At least 8 characters" />
+                <span class="account-field__error" asp-validation-for="Password"></span>
+            </div>
+
+            <div class="account-field">
+                <label class="account-field__label" asp-for="ConfirmPassword">Confirm password</label>
+                <input class="account-field__control"
+                       asp-for="ConfirmPassword"
+                       autocomplete="new-password"
+                       placeholder="Re-enter your password" />
+                <span class="account-field__error" asp-validation-for="ConfirmPassword"></span>
+            </div>
+
+            <button class="btn btn--primary account-form__submit" type="submit">Create account</button>
+        </form>
+
+        <div class="account-card__foot">
+            <p class="account-card__note">
+                Already have an account? <a asp-controller="Account" asp-action="Login">Log in here</a>
+            </p>
+        </div>
+    </section>
+
+</div>
