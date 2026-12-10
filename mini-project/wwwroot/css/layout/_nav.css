@@ -245,5 +245,57 @@
         .app-nav__item--my-order {
             display: none;
         }
-    }
+
+        . /* Account dropdown */
+        .app-nav__account {
+            position: relative;
+        }
+
+        .app-nav__account summary {
+            list-style: none;
+            cursor: pointer;
+        }
+
+            .app-nav__account summary::-webkit-details-marker {
+                display: none;
+            }
+
+        .app-nav__account-menu {
+            position: absolute;
+            top: calc(100% + 12px);
+            right: 0;
+            min-width: 180px;
+            padding: 12px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+            z-index: 1000;
+        }
+
+            .app-nav__account-menu a,
+            .app-nav__account-logout {
+                display: block;
+                width: 100%;
+                padding: 10px 12px;
+                color: #32145f;
+                text-decoration: none;
+                text-align: left;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                font: inherit;
+                cursor: pointer;
+            }
+
+                .app-nav__account-menu a:hover,
+                .app-nav__account-logout:hover {
+                    background: #eee5ff;
+                }
+
+        .app-nav__account-name {
+            padding: 10px 12px;
+            color: #777;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 5px;
+        }
 }

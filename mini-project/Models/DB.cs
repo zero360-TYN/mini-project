@@ -12,6 +12,8 @@ public class DB(DbContextOptions options) : DbContext(options)
 
     public DbSet<OtpVerification> OtpVerifications { get; set; }
 
+    public DbSet<PasswordResetOtp> PasswordResetOtps { get; set; }
+
     public DbSet<Category> Categories { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<Cart> Carts { get; set; }

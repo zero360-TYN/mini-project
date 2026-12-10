@@ -34,4 +34,8 @@ public class ProductDetailVM
 
     /// <summary>Upper bound for the quantity picker, capped for sanity.</summary>
     public int MaxOrderQuantity => Math.Clamp(StockQuantity, 1, 99);
+
+    public List<ReviewItemVM> Reviews { get; set; } = new();
+
+    public List<int> EligibleOrderIds { get; set; } = new();
 }

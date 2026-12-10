@@ -1,43 +1,136 @@
+```cshtml
 <header class="app-nav">
     @{
         var currentController = ViewContext.RouteData.Values["controller"] as string;
-        var homeActive = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
+
+        var homeActive = string.Equals(
+            currentController, "Home", StringComparison.OrdinalIgnoreCase)
             ? "app-nav__link--active"
             : null;
-        var menuActive = string.Equals(currentController, "Menu", StringComparison.OrdinalIgnoreCase)
+
+        var menuActive = string.Equals(
+            currentController, "Menu", StringComparison.OrdinalIgnoreCase)
             ? "app-nav__link--active"
             : null;
     }
+
     <div class="container-wide app-nav__inner">
+
         <div class="app-nav__left">
-            <a class="app-nav__brand" href="#" aria-label="Honkai Star food home">
+
+            <a class="app-nav__brand"
+               asp-controller="Home"
+               asp-action="Index"
+               aria-label="Honkai Star food home">
+
                 <span class="app-nav__logo-tile">
-                    <img class="app-nav__logo" src="~/images/logo.png" alt="" />
+                    <img class="app-nav__logo"
+                         src="~/images/logo.png"
+                         alt="" />
                 </span>
-                <span class="app-nav__brand-name">Honkai Star food</span>
+
+                <span class="app-nav__brand-name">
+                    Honkai Star food
+                </span>
             </a>
 
             <nav class="app-nav__links" aria-label="Primary">
-                <a class="app-nav__link @homeActive" asp-controller="Home" asp-action="Index">Home</a>
-                <a class="app-nav__link @menuActive" asp-controller="Menu" asp-action="Index">Menu</a>
+
+                <a class="app-nav__link @homeActive"
+                   asp-controller="Home"
+                   asp-action="Index">Home</a>
+
+                <a class="app-nav__link @menuActive"
+                   asp-controller="Menu"
+                   asp-action="Index">Menu</a>
+
                 <a class="app-nav__link" href="#">Deals</a>
+
                 <a class="app-nav__link" href="#">About</a>
+
             </nav>
         </div>
 
         <div class="app-nav__right">
+
             @await Component.InvokeAsync("LocationPill")
 
-            <a class="app-nav__cart" asp-controller="Cart" asp-action="Index">
+            <a class="app-nav__cart"
+               asp-controller="Cart"
+               asp-action="Index">
+
                 <span class="app-nav__cart-label">Cart</span>
+
                 @await Component.InvokeAsync("CartBadge")
             </a>
 
-            <a class="app-nav__item app-nav__item--my-order" asp-controller="Order" asp-action="History">My Order</a>
-
-            <a class="app-nav__avatar" href="#" aria-label="Your account">
-                <img class="avatar avatar--nav" src="~/images/user/user.png" alt="" />
+            <a class="app-nav__item app-nav__item--my-order"
+               asp-controller="Order"
+               asp-action="History">
+                My Order
             </a>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="app-nav__item"
+                   asp-controller="Admin"
+                   asp-action="Index">
+                    Admin Dashboard
+                </a>
+            }
+
+            <!-- Account Dropdown -->
+            <details class="app-nav__account">
+
+                <summary class="app-nav__avatar"
+                         aria-label="Account menu"
+                         title="Account">
+
+                    <img class="avatar avatar--nav"
+                         src="~/images/user/user.png"
+                         alt="Account" />
+
+                </summary>
+
+                <div class="app-nav__account-menu">
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="app-nav__account-name">
+                            Hello, @User.Identity.Name
+                        </div>
+
+                        <form asp-controller="Account"
+                              asp-action="Logout"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="app-nav__account-logout">
+                                Logout
+                            </button>
+
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account"
+                           asp-action="Login">
+                            Login
+                        </a>
+
+                        <a asp-controller="Account"
+                           asp-action="Register">
+                            Register
+                        </a>
+                    }
+
+                </div>
+
+            </details>
+
         </div>
     </div>
 </header>
+```
