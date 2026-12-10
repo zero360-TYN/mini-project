@@ -56,7 +56,7 @@ public class LocationPillViewComponent : ViewComponent
             Addresses = addresses,
             SelectedAddressId = selected?.AddressId,
             Postcode = selected?.Postcode ?? string.Empty,
-            City = selected?.City ?? "Add delivery address",
+            City = selected?.City ?? string.Empty,
         };
 
         return View(vm);

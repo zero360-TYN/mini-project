@@ -1,9 +1,276 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model HomeIndexVM
+
+@{
+    ViewData["Title"] = "Home";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
-<h1>样式验证页</h1>
-<a>如果这段文字是深紫色、页面背景是带一点点紫的白色,说明 base 层生效了。</a>
-<p>下面的导航是紫色,说明 layout 层生效了。</p>
-<a class="btn btn--primary" href="#">btn-1</a>
-<a class="btn btn--accent" href="#">btn-2</a>
+@section head {
+    <link rel="stylesheet" href="~/css/pages/home.css" asp-append-version="true" />
+}
+
+<div class="home">
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="home-alert home-alert--success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="home-alert home-alert--error" role="alert">@error</div>
+    }
+
+    <!-- ===== hero ===== -->
+    <section class="home-hero" aria-labelledby="home-hero-title">
+        <div class="home-hero__content">
+            <p class="home-eyebrow">
+                <span class="home-eyebrow__dot" aria-hidden="true"></span>
+                Open now &middot; delivering across Kuala Lumpur
+            </p>
+
+            <h1 class="home-hero__title" id="home-hero-title">
+                Malaysian comfort food,
+                <span class="home-hero__title-accent">delivered hot.</span>
+            </h1>
+
+            <p class="home-hero__lede">
+                Wok-fried favourites from our Jalan Ampang kitchen. Order before we close,
+                and we will bring dinner straight to your door.
+            </p>
+
+            <div class="home-hero__actions">
+                <a class="btn btn--accent home-hero__btn" asp-controller="Menu" asp-action="Index">
+                    Browse the menu
+                </a>
+                <a class="btn btn--ghost home-hero__btn" asp-controller="Order" asp-action="Index">
+                    Track my order
+                </a>
+            </div>
+
+            <dl class="home-stats">
+                <div class="home-stat">
+                    <dt class="home-stat__label">Average delivery</dt>
+                    <dd class="home-stat__value">25&ndash;40 <span class="home-stat__unit">min</span></dd>
+                </div>
+                <div class="home-stat">
+                    <dt class="home-stat__label">On the menu</dt>
+                    <dd class="home-stat__value">@Model.AvailableDishCount <span class="home-stat__unit">dishes</span></dd>
+                </div>
+                <div class="home-stat">
+                    <dt class="home-stat__label">Customer rating</dt>
+                    <dd class="home-stat__value">
+                        @Model.RatingDisplay
+                        @if (Model.HasReviews)
+                        {
+                            <span class="home-stat__unit">/ 5</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="home-hero__art" aria-hidden="true">
+            <div class="home-hero__panel">
+                <span class="home-hero__blob home-hero__blob--one"></span>
+                <span class="home-hero__blob home-hero__blob--two"></span>
+                <span class="home-hero__spark home-hero__spark--one">&#10022;</span>
+                <span class="home-hero__spark home-hero__spark--two">&#10022;</span>
+
+                <div class="home-hero__logo-tile">
+                    <img class="home-hero__logo" src="~/images/logo.png" alt="" />
+                </div>
+
+                <div class="home-hero__float home-hero__float--delivery">
+                    <span class="home-hero__float-label">On the way</span>
+                    <strong class="home-hero__float-value">25&ndash;40 min</strong>
+                    <span class="home-hero__float-note">Jalan Ampang &rarr; your door</span>
+                </div>
+
+                <div class="home-hero__float home-hero__float--rating">
+                    <span class="home-hero__stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                    <strong class="home-hero__float-value">@Model.RatingDisplay</strong>
+                    <span class="home-hero__float-note">
+                        @(Model.ReviewCount == 1 ? "1 customer review" : $"{Model.ReviewCount} customer reviews")
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== categories ===== -->
+    @if (Model.Categories.Count > 0)
+    {
+        <section class="home-section" aria-labelledby="home-categories-title">
+            <header class="home-section__head">
+                <div>
+                    <p class="home-eyebrow">Browse the kitchen</p>
+                    <h2 class="home-section__title" id="home-categories-title">What are you craving?</h2>
+                </div>
+                <a class="home-section__link" asp-controller="Menu" asp-action="Index">
+                    Full menu <span aria-hidden="true">&rarr;</span>
+                </a>
+            </header>
+
+            <div class="home-categories">
+                @foreach (var category in Model.Categories)
+                {
+                    <a class="home-category"
+                       asp-controller="Menu"
+                       asp-action="Index"
+                       asp-route-categoryId="@category.CategoryId">
+                        <span class="home-category__tile" aria-hidden="true">@category.CategoryName.Substring(0, 1)</span>
+                        <span class="home-category__body">
+                            <span class="home-category__name">@category.CategoryName</span>
+                            <span class="home-category__count">@category.ProductCount dish@(category.ProductCount == 1 ? string.Empty : "es")</span>
+                        </span>
+                        <span class="home-category__arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    <!-- ===== featured dishes ===== -->
+    <section class="home-section" aria-labelledby="home-featured-title">
+        <header class="home-section__head">
+            <div>
+                <p class="home-eyebrow">Customer favourites</p>
+                <h2 class="home-section__title" id="home-featured-title">Straight from the wok</h2>
+            </div>
+            <a class="home-section__link" asp-controller="Menu" asp-action="Index">
+                See everything <span aria-hidden="true">&rarr;</span>
+            </a>
+        </header>
+
+        @if (Model.FeaturedDishes.Count == 0)
+        {
+            <div class="home-empty">
+                <h3 class="home-empty__title">The kitchen is restocking</h3>
+                <p class="home-empty__text">
+                    No dishes are available right now. Check back shortly, or browse the full menu.
+                </p>
+                <a class="btn btn--primary" asp-controller="Menu" asp-action="Index">Open the menu</a>
+            </div>
+        }
+        else
+        {
+            <div class="home-dishes">
+                @foreach (var dish in Model.FeaturedDishes)
+                {
+                    <article class="home-dish">
+                        <div class="home-dish__media">
+                            <img class="home-dish__image"
+                                 src="~/images/@dish.ImagePath"
+                                 alt=""
+                                 loading="lazy"
+                                 asp-append-version="true" />
+
+                            <span class="home-dish__rating">
+                                <span class="home-dish__star" aria-hidden="true">&#9733;</span>
+                                @dish.RatingDisplay
+                                @if (dish.ReviewCount > 0)
+                                {
+                                    <span class="home-dish__rating-count">(@dish.ReviewCount)</span>
+                                }
+                            </span>
+
+                            @if (dish.IsLowStock)
+                            {
+                                <span class="home-dish__stock">Only @dish.StockQuantity left</span>
+                            }
+                        </div>
+
+                        <div class="home-dish__body">
+                            <p class="home-dish__category">@dish.CategoryName</p>
+                            <h3 class="home-dish__name">
+                                <a asp-controller="Menu"
+                                   asp-action="Details"
+                                   asp-route-id="@dish.ProductId">@dish.ProductName</a>
+                            </h3>
+                            <p class="home-dish__description">@dish.Description</p>
+
+                            <div class="home-dish__footer">
+                                <span class="home-dish__price">RM @dish.Price.ToString("0.00")</span>
+
+                                @if (!dish.CanAdd)
+                                {
+                                    <span class="home-dish__sold-out">Sold out</span>
+                                }
+                                else if (isAuthenticated)
+                                {
+                                    <form asp-controller="Cart" asp-action="Add" method="post" class="home-dish__add">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@dish.ProductId" />
+                                        <input type="hidden" name="quantity" value="1" />
+                                        <input type="hidden" name="returnUrl" value="/" />
+                                        <button type="submit" class="btn btn--primary">Add to cart</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <a class="btn btn--ghost"
+                                       asp-controller="Menu"
+                                       asp-action="Details"
+                                       asp-route-id="@dish.ProductId">View dish</a>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <!-- ===== how it works ===== -->
+    <section class="home-steps" aria-labelledby="home-steps-title">
+        <div class="home-steps__head">
+            <p class="home-eyebrow home-eyebrow--light">From kitchen to your door</p>
+            <h2 class="home-steps__title" id="home-steps-title">Three steps to dinner</h2>
+        </div>
+
+        <ol class="home-steps__list">
+            <li class="home-step">
+                <span class="home-step__number">01</span>
+                <h3 class="home-step__title">Pick your dishes</h3>
+                <p class="home-step__text">Browse the menu, add what you like, and check out when you are ready.</p>
+            </li>
+            <li class="home-step">
+                <span class="home-step__number">02</span>
+                <h3 class="home-step__title">We wok-fry it fresh</h3>
+                <p class="home-step__text">Every order is cooked to order in our Jalan Ampang kitchen, never pre-packed.</p>
+            </li>
+            <li class="home-step">
+                <span class="home-step__number">03</span>
+                <h3 class="home-step__title">Track it to your door</h3>
+                <p class="home-step__text">Follow your rider on the map and get a heads-up when dinner is close.</p>
+            </li>
+        </ol>
+    </section>
+
+    <!-- ===== closing call to action ===== -->
+    <section class="home-cta" aria-labelledby="home-cta-title">
+        <div class="home-cta__art" aria-hidden="true">
+            <img class="home-cta__logo" src="~/images/logo.png" alt="" />
+        </div>
+
+        <div class="home-cta__body">
+            <p class="home-eyebrow">Still hungry?</p>
+            <h2 class="home-cta__title" id="home-cta-title">The wok is hot. Let&rsquo;s get you fed.</h2>
+            <p class="home-cta__text">Order before 22:00 and we will have dinner on the way.</p>
+        </div>
+
+        <div class="home-cta__actions">
+            <a class="btn btn--primary" asp-controller="Menu" asp-action="Index">Browse the menu</a>
+            @if (isAuthenticated)
+            {
+                <a class="btn btn--ghost" asp-controller="Order" asp-action="Index">My orders</a>
+            }
+            else
+            {
+                <a class="btn btn--ghost" asp-controller="Account" asp-action="Login">Log in</a>
+            }
+        </div>
+    </section>
+
+</div>

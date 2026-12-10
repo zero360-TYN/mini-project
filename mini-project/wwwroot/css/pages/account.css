@@ -1,0 +1,437 @@
+@layer pages {
+
+    /* =========================================================
+       Account pages: login, register, password reset, access denied
+       Split brand panel + form card, desktop-first.
+       ========================================================= */
+    .account-page {
+        display: grid;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+        max-width: 920px;
+        min-height: 560px;
+        margin: 24px auto 40px;
+        overflow: hidden;
+        border: 1px solid var(--purple-100);
+        border-radius: 26px;
+        background: var(--white-0);
+        box-shadow: 0 24px 60px rgba(46, 16, 101, 0.12);
+    }
+
+    /* Balance the card in the space between the navigation and the footer. */
+    .page-main:has(.account-page) {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .page-main:has(.account-page) .container {
+        width: 100%;
+    }
+
+    .account-page--narrow {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 520px;
+        min-height: 0;
+    }
+
+    /* ----- brand panel ----- */
+    .account-aside {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 32px;
+        padding: 36px;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 82% 12%, rgba(250, 204, 21, 0.16), transparent 44%),
+            radial-gradient(circle at 8% 92%, rgba(124, 58, 237, 0.55), transparent 46%),
+            linear-gradient(155deg, var(--purple-700), var(--purple-900));
+        color: var(--lavender-300);
+    }
+
+    .account-aside::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1.4px);
+        background-size: 22px 22px;
+        opacity: 0.45;
+        pointer-events: none;
+    }
+
+    .account-aside__brand {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        width: fit-content;
+        color: var(--white-0);
+    }
+
+    .account-aside__brand:hover {
+        color: var(--white-0);
+    }
+
+    .account-aside__logo-tile {
+        display: block;
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--white-0);
+    }
+
+    .account-aside__logo-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .account-aside__brand-name {
+        color: var(--white-0);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .account-aside__body {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .account-aside__eyebrow {
+        margin: 0;
+        color: var(--yellow-400);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .account-aside__title {
+        max-width: 12ch;
+        margin: 0;
+        color: var(--white-0);
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.12;
+    }
+
+    .account-aside__text {
+        max-width: 34ch;
+        margin: 0;
+        color: var(--lavender-400);
+        font-size: 13.5px;
+        line-height: 1.65;
+    }
+
+    .account-aside__list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin: 10px 0 0;
+        padding: 0;
+        color: var(--lavender-300);
+        font-size: 13px;
+        list-style: none;
+    }
+
+    .account-aside__list li {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .account-aside__list li::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--yellow-400);
+        box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.18);
+    }
+
+    .account-aside__foot {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        color: var(--lavender-500);
+        font-size: 11.5px;
+        line-height: 1.5;
+    }
+
+    /* ----- form card ----- */
+    .account-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 20px;
+        padding: 42px 44px;
+    }
+
+    .account-page--narrow .account-card {
+        padding: 48px 40px;
+    }
+
+    .account-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .account-head__eyebrow {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .account-head__title {
+        margin: 0;
+        color: var(--text-strong);
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+
+    .account-head__subtitle {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+    }
+
+    /* ----- alerts ----- */
+    .account-alert {
+        padding: 10px 14px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .account-alert:empty,
+    .validation-summary-valid {
+        display: none;
+    }
+
+    .account-alert--success {
+        border-color: var(--purple-100);
+        background: var(--purple-100);
+        color: var(--purple-800);
+    }
+
+    .account-alert--error {
+        border-color: var(--danger-100);
+        background: var(--danger-100);
+        color: var(--danger-600);
+    }
+
+    .account-alert ul {
+        margin: 0;
+        padding-left: 18px;
+    }
+
+    /* ----- form ----- */
+    .account-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin: 0;
+    }
+
+    .account-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .account-field__label {
+        color: var(--text-strong);
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .account-field__control {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--purple-100);
+        border-radius: 10px;
+        background: var(--white-0);
+        color: var(--text-strong);
+        font: inherit;
+        font-size: 14px;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .account-field__control::placeholder {
+        color: var(--lavender-500);
+    }
+
+    .account-field__control:focus-visible {
+        border-color: var(--purple-500);
+        outline: none;
+        box-shadow: 0 0 0 3px var(--purple-100);
+    }
+
+    .account-field__control[readonly] {
+        background: var(--white-2);
+        color: var(--text-muted);
+    }
+
+    .account-field__control.input-validation-error {
+        border-color: var(--danger-600);
+        background: var(--danger-100);
+    }
+
+    .account-field__error {
+        color: var(--danger-600);
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .account-field__error:empty {
+        display: none;
+    }
+
+    .account-form__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 13px;
+    }
+
+    .account-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-body);
+        cursor: pointer;
+    }
+
+    .account-check__input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--purple-600);
+        cursor: pointer;
+    }
+
+    .account-form__link {
+        color: var(--purple-700);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .account-form__link:hover {
+        color: var(--purple-500);
+    }
+
+    .account-form__submit {
+        width: 100%;
+        margin-top: 4px;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+    }
+
+    .account-card__foot {
+        padding-top: 16px;
+        border-top: 1px solid var(--purple-100);
+        text-align: center;
+    }
+
+    .account-card__note {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .account-card__note a {
+        color: var(--purple-700);
+        font-weight: 700;
+    }
+
+    .account-card__note a:hover {
+        color: var(--purple-500);
+    }
+
+    .account-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .account-back:hover {
+        color: var(--purple-700);
+    }
+
+    /* ----- access denied ----- */
+    .account-denied {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        text-align: center;
+    }
+
+    .account-denied__icon {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: var(--yellow-100);
+        color: var(--purple-900);
+    }
+
+    .account-denied__icon svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    .account-denied__title {
+        margin: 4px 0 0;
+        color: var(--text-strong);
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+
+    .account-denied__text {
+        max-width: 38ch;
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+    }
+
+    .account-denied__actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 8px;
+    }
+}
