@@ -30,6 +30,7 @@ builder.Services.AddDbContext<DB>(options =>
     options.UseSqlite("Data Source=app.db"));
 
 builder.Services.AddScoped<ICheckoutService, CheckoutService>();
+builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 
 var app = builder.Build();

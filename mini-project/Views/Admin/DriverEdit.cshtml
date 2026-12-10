@@ -1,0 +1,78 @@
+@model AdminDriverFormVM
+
+@{
+    ViewData["Title"] = Model.IsNew ? "Add driver" : "Edit driver";
+    var activeDeliveryWord = Model.ActiveDeliveryCount == 1 ? "delivery" : "deliveries";
+}
+
+@section head {
+    <link rel="stylesheet" href="~/css/pages/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin.css" asp-append-version="true" />
+}
+
+<div class="order-page admin-page">
+    <header class="order-page__head">
+        <p class="order-page__eyebrow">Admin &middot; Drivers</p>
+        <h1 class="order-page__title">@(Model.IsNew ? "Add a driver" : "Edit driver")</h1>
+        <p class="order-page__lede">
+            @(Model.IsNew
+                ? "Add a rider to the delivery fleet. They appear in the dispatch list as soon as they are saved."
+                : "Update the rider's contact and vehicle details. Availability is controlled by active deliveries.")
+        </p>
+    </header>
+
+    @if (Model.IsBusy)
+    {
+        <div class="order-alert order-alert--error" role="status">
+            This driver is currently on @Model.ActiveDeliveryCount active @activeDeliveryWord.
+            Contact details can still be updated.
+        </div>
+    }
+
+    <form asp-action="DriverEdit" method="post" class="admin-form">
+        @Html.AntiForgeryToken()
+        <input asp-for="DriverId" type="hidden" />
+        <input asp-for="ActiveDeliveryCount" type="hidden" />
+
+        <section class="admin-form__card" aria-labelledby="driver-details-heading">
+            <h2 class="admin-form__legend" id="driver-details-heading">Driver details</h2>
+
+            <div asp-validation-summary="ModelOnly" class="order-alert order-alert--error" role="alert"></div>
+
+            <div class="admin-field">
+                <label asp-for="DriverName"></label>
+                <input asp-for="DriverName"
+                       maxlength="100"
+                       autocomplete="name"
+                       placeholder="e.g. Ahmad bin Ismail" />
+                <span asp-validation-for="DriverName" class="admin-field__error"></span>
+            </div>
+
+            <div class="admin-field">
+                <label asp-for="Phone"></label>
+                <input asp-for="Phone"
+                       type="tel"
+                       maxlength="20"
+                       autocomplete="tel"
+                       placeholder="e.g. +60 12-345 6789" />
+                <span asp-validation-for="Phone" class="admin-field__error"></span>
+            </div>
+
+            <div class="admin-field">
+                <label asp-for="VehicleNumber"></label>
+                <input asp-for="VehicleNumber"
+                       class="admin-field__plate"
+                       maxlength="20"
+                       autocomplete="off"
+                       placeholder="e.g. WXY 1234" />
+                <span asp-validation-for="VehicleNumber" class="admin-field__error"></span>
+                <span class="admin-field__hint">The plate number shown to the kitchen and customer.</span>
+            </div>
+        </section>
+
+        <div class="admin-form__actions">
+            <button type="submit" class="btn btn--primary">@(Model.IsNew ? "Add driver" : "Save changes")</button>
+            <a class="btn btn--ghost" asp-action="Drivers">Cancel</a>
+        </div>
+    </form>
+</div>

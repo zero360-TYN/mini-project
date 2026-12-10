@@ -73,6 +73,62 @@
                 </address>
             </section>
 
+            @if (Model.HasDelivery || Model.IsAwaitingDriver)
+            {
+                <section class="order-card">
+                    <h2 class="order-card__title">Delivery</h2>
+
+                    @if (Model.HasDelivery)
+                    {
+                        <dl class="order-meta">
+                            <div class="order-meta__row">
+                                <dt>Status</dt>
+                                <dd>@(Model.DeliveryStatusLabel ?? "—")</dd>
+                            </div>
+                            <div class="order-meta__row">
+                                <dt>Rider</dt>
+                                <dd>@(Model.DriverName ?? "—")</dd>
+                            </div>
+                            <div class="order-meta__row">
+                                <dt>Phone</dt>
+                                <dd>
+                                    @if (!string.IsNullOrWhiteSpace(Model.DriverPhone))
+                                    {
+                                        <a href="tel:@Model.DriverPhone">@Model.DriverPhone</a>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </dd>
+                            </div>
+                            <div class="order-meta__row">
+                                <dt>Vehicle</dt>
+                                <dd>@(Model.VehicleNumber ?? "—")</dd>
+                            </div>
+                            @if (Model.PickupTime is not null)
+                            {
+                                <div class="order-meta__row">
+                                    <dt>Picked up</dt>
+                                    <dd>@Model.PickupTime.Value.ToString("d MMM yyyy, h:mm tt")</dd>
+                                </div>
+                            }
+                        </dl>
+
+                        <a class="btn btn--ghost"
+                           asp-controller="Order"
+                           asp-action="Track"
+                           asp-route-id="@Model.OrderId">Track rider</a>
+                    }
+                    else
+                    {
+                        <p class="order-fieldset__empty">
+                            This order is ready for pickup. The restaurant will assign a rider shortly.
+                        </p>
+                    }
+                </section>
+            }
+
             <section class="order-card">
                 <h2 class="order-card__title">Payment</h2>
                 <dl class="order-meta">
@@ -119,5 +175,5 @@
         </aside>
     </div>
 
-    <a class="order-page__back" asp-controller="Order" asp-action="History">&larr; Back to my orders</a>
+    <a class="order-page__back" asp-controller="Order" asp-action="Index">&larr; Back to my orders</a>
 </div>

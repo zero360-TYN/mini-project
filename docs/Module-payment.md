@@ -18,6 +18,27 @@ It calculates the total amount, including applicable charges, and provides a con
 - `POST /Payment/Webhook` confirms payments if the customer closes the browser before returning to the success page.
   It is enabled only when a webhook secret is configured.
 
+## Admin order management
+
+- `GET /Admin/Orders` is the kitchen work queue: active orders plus delivered orders that
+  still need a cash payment recorded, 15 per page, with the customer, order status, payment
+  method and payment status.
+- `GET /Admin/OrderHistory` is the read-only archive of finished orders (delivered and
+  cancelled), 15 per page, filterable by all/delivered/cancelled with per-filter counts.
+  It includes delivered cash orders whose payment is still pending so the cash record can
+  be audited.
+- `POST /Admin/UpdateStatus` updates the order status and, for cash on delivery, the
+  payment status in one step. Marking a cash payment `Successful` also records
+  `PAYMENT.payment_date`.
+- Confirming an order (`Confirmed`) is **cash-only**. A card order cannot be confirmed
+  manually because Stripe confirms it when the card payment succeeds.
+- Card payment status is read-only for admins; it is owned by Stripe. An order with a
+  successful payment cannot be cancelled without handling the refund first.
+- The manage-orders page submits these forms over AJAX (`wwwroot/js/admin-orders.js`) and
+  refreshes only the order work-queue region, including the active-order count. Without
+  JavaScript the forms still post normally and redirect back to the order card. AJAX
+  requests are recognised by the `X-Requested-With: XMLHttpRequest` header.
+
 ## Cancellation rules
 
 - A customer may cancel only while the order is `Pending` or `Confirmed`.
