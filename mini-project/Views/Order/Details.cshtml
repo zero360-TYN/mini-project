@@ -1,7 +1,9 @@
 @model OrderDetailVM
+@using mini_project.Constants
 
 @{
     ViewData["Title"] = $"Order #{Model.OrderId}";
+    var cardAmountAllowed = PaymentMethods.IsCardAmountAllowed(Model.TotalAmount);
 }
 
 @section head {
@@ -161,9 +163,20 @@
             {
                 <form asp-controller="Payment" asp-action="Pay" asp-route-id="@Model.OrderId" method="post" class="order-detail__actions">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn--primary order-summary__submit">Pay with card</button>
+                    <button type="submit"
+                            class="btn btn--primary order-summary__submit"
+                            disabled="@(cardAmountAllowed ? null : "disabled")">Pay with card</button>
                 </form>
-                <p class="order-summary__note">Card payment requires an order total of at least RM 2.00.</p>
+                <p class="order-summary__note">
+                    @if (cardAmountAllowed)
+                    {
+                        <text>Card payment requires an order total of at least RM 2.00.</text>
+                    }
+                    else
+                    {
+                        <text>Card payment is unavailable because this order total is below RM 2.00.</text>
+                    }
+                </p>
             }
 
             @if (Model.CanCancel)

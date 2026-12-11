@@ -154,6 +154,14 @@
         border-color: var(--purple-500);
     }
 
+    .order-option--disabled,
+    .order-option--disabled:hover {
+        background: var(--white-0);
+        border-color: var(--purple-100);
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
     .order-option:has(:checked) {
         background: var(--purple-100);
         border-color: var(--purple-600);

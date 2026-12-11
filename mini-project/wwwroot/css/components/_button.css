@@ -1,4 +1,4 @@
-﻿@layer components {
+@layer components {
     .btn {
         display: inline-block;
         padding: var(--space-2) var(--space-3);
@@ -13,6 +13,13 @@
             background: var(--white-1);
             color: var(--text-strong);
         }
+
+    .btn:disabled,
+    .btn:disabled:hover {
+        cursor: not-allowed;
+        opacity: 0.55;
+        pointer-events: none;
+    }
     /*default button*/
     .btn--primary {
         background: var(--purple-600);

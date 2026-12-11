@@ -6,7 +6,9 @@
     var hasItems = Model.Items.Count > 0;
     var hasAddresses = Model.Addresses.Count > 0;
     var hasModelErrors = ViewData.ModelState[string.Empty]?.Errors.Count > 0;
-    var isCard = string.Equals(Model.PaymentMethod, PaymentMethods.Card, StringComparison.Ordinal);
+    var cardAmountAllowed = PaymentMethods.IsCardAmountAllowed(Model.TotalAmount);
+    var selectedMethod = cardAmountAllowed ? Model.PaymentMethod : PaymentMethods.CashOnDelivery;
+    var isCard = string.Equals(selectedMethod, PaymentMethods.Card, StringComparison.Ordinal);
 }
 
 @section head {
@@ -95,19 +97,35 @@
                         <div class="order-options" role="radiogroup" aria-labelledby="payment-method-heading">
                             @foreach (var method in Model.PaymentMethods)
                             {
-                                <label class="order-option">
+                                var isCardMethod = string.Equals(method.Value, PaymentMethods.Card, StringComparison.Ordinal);
+                                var isDisabled = isCardMethod && !cardAmountAllowed;
+
+                                <label class="order-option @(isDisabled ? "order-option--disabled" : null)">
                                     <input class="order-option__input"
                                            type="radio"
                                            name="PaymentMethod"
                                            value="@method.Value"
-                                           checked="@(string.Equals(Model.PaymentMethod, method.Value, StringComparison.Ordinal) ? "checked" : null)" />
+                                           checked="@(string.Equals(selectedMethod, method.Value, StringComparison.Ordinal) ? "checked" : null)"
+                                           disabled="@(isDisabled ? "disabled" : null)" />
                                     <span class="order-option__body">
                                         <span class="order-option__title">@method.Label</span>
                                         <span class="order-option__hint">@method.Description</span>
+                                        @if (isDisabled)
+                                        {
+                                            <span class="order-option__hint">Unavailable: order total is below RM 2.00.</span>
+                                        }
                                     </span>
                                 </label>
                             }
                         </div>
+
+                        @if (!cardAmountAllowed)
+                        {
+                            <p class="order-fieldset__empty" role="status">
+                                Card payment is unavailable because the order total is below RM 2.00. Choose cash on delivery.
+                            </p>
+                        }
+
                         <span asp-validation-for="PaymentMethod" class="order-field__error"></span>
                     </section>
                 </div>

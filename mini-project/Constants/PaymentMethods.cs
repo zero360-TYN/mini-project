@@ -15,6 +15,14 @@ public static class PaymentMethods
     /// <summary>Every method the checkout page accepts, in display order.</summary>
     public static readonly IReadOnlyList<string> All = [CashOnDelivery, Card];
 
+    /// <summary>
+    /// Stripe's minimum charge for a card payment in MYR is RM 2.00. Orders below
+    /// that total cannot use the hosted card checkout.
+    /// </summary>
+    public const decimal MinimumCardAmount = 2.00m;
+
+    public static bool IsCardAmountAllowed(decimal amount) => amount >= MinimumCardAmount;
+
     public static bool IsSupported(string? method) =>
         method is CashOnDelivery or Card;
 
