@@ -370,6 +370,9 @@ appsettings.Development.json
 *.db-shm
 *.db-wal
 
+#sqlite temporary files when the OS temp directory is not writable
+mini-project/App_Data/
+
 #image files
 #image files
 mini-project/wwwroot/images/menu/*
