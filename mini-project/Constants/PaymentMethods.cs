@@ -29,7 +29,7 @@ public static class PaymentMethods
     public static string GetDescription(string method) => method switch
     {
         CashOnDelivery => "Pay the rider when your food arrives.",
-        Card => "Pay with a Visa or Mastercard.",
+        Card => "Pay with a Visa or Mastercard (order total at least RM 2.00).",
         _ => string.Empty,
     };
 }

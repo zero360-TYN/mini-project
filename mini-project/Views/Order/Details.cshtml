@@ -163,6 +163,7 @@
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn--primary order-summary__submit">Pay with card</button>
                 </form>
+                <p class="order-summary__note">Card payment requires an order total of at least RM 2.00.</p>
             }
 
             @if (Model.CanCancel)
