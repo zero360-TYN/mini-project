@@ -369,15 +369,6 @@ public class PaymentController : Controller
             _logger.LogError(ex, "Stripe could not create a Checkout Session for order {OrderId}.", orderId);
             return null;
         }
-        catch (Exception ex) when (
-            (ex is HttpRequestException or TaskCanceledException)
-            && !ct.IsCancellationRequested)
-        {
-            // Timeouts and connection failures never reach Stripe, so the customer
-            // should see the friendly retry message instead of a 500 page.
-            _logger.LogError(ex, "Stripe could not be reached while creating a Checkout Session for order {OrderId}.", orderId);
-            return null;
-        }
         catch (InvalidOperationException ex)
         {
             _logger.LogError(ex, "Stripe checkout is not configured correctly for order {OrderId}.", orderId);
