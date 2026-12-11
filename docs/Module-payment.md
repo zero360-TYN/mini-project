@@ -56,4 +56,7 @@ dotnet user-secrets set "Stripe:WebhookSecret" "whsec_..." --project mini-projec
 ```
 
 `Stripe:SecretKey` is preferred; the older `StripeAPI` setting is still read as a fallback.
-Never commit a real key. Card checkout shows a friendly error when no key is configured.
+Never commit a real key. A publishable key (`pk_...`) is rejected: Checkout Sessions can only be
+created with a secret key (`sk_...`), so a misconfigured key shows the "not configured" message
+instead of failing after the order is placed. Card checkout also shows a friendly error when no
+key is configured.
