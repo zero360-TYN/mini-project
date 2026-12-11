@@ -19,7 +19,16 @@ dotnet run --project mini-project/mini-project.csproj
 
 The HTTP profile uses `http://localhost:5200`; the HTTPS profile uses
 `https://localhost:7045`. EF Core migrations are applied automatically on
-startup, so a fresh clone creates `mini-project/app.db` on first run.
+startup, so a fresh clone creates `mini-project/app.db` on first run. The
+database path is resolved from the app's content root, not from the process
+working directory, so every launch method uses the same file.
+
+SQLite also writes statement journals and sort spills to the OS temp directory.
+If that directory is not writable for the process (sandboxed shells, locked-down
+service accounts, some CI images), a checkout fails with
+`SQLite Error 14: unable to open database file`. On startup the app probes the
+temp directory and, when it is unusable, redirects SQLite's temporary files to
+`mini-project/App_Data/temp` (git-ignored).
 
 ## 1. Administrator account
 

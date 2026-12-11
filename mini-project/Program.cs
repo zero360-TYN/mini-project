@@ -26,8 +26,23 @@ builder.Services.AddAuthentication("MyCookieAuth").AddCookie("MyCookieAuth", opt
     options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
     options.SlidingExpiration = true;
 });
+
+// SQLite needs a stable, writable location for the database file and for the
+// -wal/-shm sidecars it creates next to it. "Data Source=app.db" is resolved
+// against the process working directory, which differs between `dotnet run`,
+// Visual Studio, IIS and published output, so pin it to the content root.
+var databasePath = Path.Combine(builder.Environment.ContentRootPath, "app.db");
+
+// SQLite also creates statement journals and sort spills in the OS temp
+// directory. A sandboxed shell, a locked-down service account or some CI images
+// hand the process a temp directory it may not write to; the next write that
+// needs a temp b-tree then fails with "SQLite Error 14: unable to open database
+// file". Fall back to a folder inside the content root, which SQLite already
+// proved writable for app.db.
+EnsureWritableTempDirectory(builder.Environment.ContentRootPath);
+
 builder.Services.AddDbContext<DB>(options =>
-    options.UseSqlite("Data Source=app.db"));
+    options.UseSqlite($"Data Source={databasePath}"));
 
 builder.Services.AddScoped<ICheckoutService, CheckoutService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
@@ -116,4 +131,29 @@ static int? ReadIntOption(string[] args, string option)
     return index >= 0 && index + 1 < args.Length && int.TryParse(args[index + 1], out var value)
         ? value
         : null;
+}
+
+// Keeps SQLite's temporary files working when the process temp directory is
+// unusable. The probe is the cheapest reliable check: if this process cannot
+// create a file there, SQLite cannot either.
+static void EnsureWritableTempDirectory(string contentRoot)
+{
+    try
+    {
+        var probePath = Path.Combine(Path.GetTempPath(), $"sqlite-temp-probe-{Guid.NewGuid():N}.tmp");
+        File.WriteAllText(probePath, string.Empty);
+        File.Delete(probePath);
+        return;
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        // Fall through: use a directory this app itself can write to.
+    }
+
+    var fallbackPath = Path.Combine(contentRoot, "App_Data", "temp");
+    Directory.CreateDirectory(fallbackPath);
+    Environment.SetEnvironmentVariable("TMP", fallbackPath);
+    Environment.SetEnvironmentVariable("TEMP", fallbackPath);
+    Console.WriteLine(
+        $"The OS temp directory is not writable; SQLite temporary files now use {fallbackPath}.");
 }
